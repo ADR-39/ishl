@@ -5,7 +5,36 @@ import (
 
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
+	lipglossv1 "github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/lipgloss/v2"
+)
+
+var (
+	// Style for the entire modal box
+	modalStyle = lipgloss.NewStyle().
+			Border(lipgloss.RoundedBorder()).
+			BorderForeground(lipglossv1.AdaptiveColor{Light: "#000000", Dark: "#12488b"}). // blue border
+			Background(lipglossv1.AdaptiveColor{Light: "#000000", Dark: "#12488b"}).
+			Height(10).
+			Width(34).
+			Padding(2, 0, 2, 0)
+
+	// Style for the centered title text
+	titleStyle = lipgloss.NewStyle().
+			Bold(true).
+			Underline(true).
+			Align(lipgloss.Center).
+			Width(30).
+			PaddingLeft(4).
+			PaddingBottom(2).
+			Background(lipglossv1.AdaptiveColor{Light: "#000000", Dark: "#12488b"}).
+			Foreground(lipglossv1.AdaptiveColor{Light: "#000000", Dark: "#ecbe7b"}) // yellow title
+
+	// Style for the keybinding text (left-aligned)
+	bodyStyle = lipgloss.NewStyle().
+			Background(lipglossv1.AdaptiveColor{Light: "#000000", Dark: "#12488b"}).
+			Width(30).
+			PaddingLeft(4)
 )
 
 // Model represents the state of our TUI application.
@@ -13,54 +42,41 @@ type model struct {
 	width, height int
 	viewport      viewport.Model
 	helpModal     string
+	showModal     bool // TODO state instead
 }
 
 func newHelpModal() string {
-	text := `
-p: push
-e: edit
-w: wrap
-y: yank
-r: redirect
-h: history
+	titleText := "Top-level Help"
 
-q: quit
+	text := `p:  push
+e:  edit
+w:  wrap
+y:  yank
+r:  redirect
+h:  history
+f:  files
+d:  disable
+
+q:  quit
 `
 
-	return lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder()).
-		Height(10).
-		Width(30).
-		PaddingLeft(2).
-		Render(text)
+	centeredTitle := lipgloss.PlaceHorizontal(
+		30, // The width of the modal container
+		lipgloss.Center,
+		titleStyle.Render(titleText),
+	)
+
+	styledBody := bodyStyle.Render(text)
+	content := lipgloss.JoinVertical(lipgloss.Left, centeredTitle, styledBody)
+	modal := modalStyle.Render(content)
+
+	return modal
 }
 
 func initialModel() model {
 	vp := viewport.New(0, 0)
 
-	return model{
-		helpModal: newHelpModal(),
-		viewport:  vp,
-	}
-}
-
-// Init initializes the application and determines the dark mode setting.
-func (m model) Init() tea.Cmd {
-	return tea.EnterAltScreen
-}
-
-// Update handles incoming messages (events) and updates the model state.
-func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	var vpCmd tea.Cmd
-	m.viewport, vpCmd = m.viewport.Update(msg)
-
-	switch msg := msg.(type) {
-	case tea.KeyMsg:
-		switch msg.String() {
-		case "q", "ctrl+c", "esc":
-			return m, tea.Quit
-		case "f":
-			m.viewport.SetContent(`
+	vp.SetContent(`
 MAN(1)                                                                                           Manual pager utils                                                                                          MAN(1)
 
 NAME
@@ -519,6 +535,31 @@ BUGS
 2.13.0                                                                                               2024-08-29                                                                                              MAN(1)
 
 `)
+
+	return model{
+		helpModal: newHelpModal(),
+		viewport:  vp,
+	}
+}
+
+// Init initializes the application and determines the dark mode setting.
+func (m model) Init() tea.Cmd {
+	return tea.EnterAltScreen
+}
+
+// Update handles incoming messages (events) and updates the model state.
+func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	var vpCmd tea.Cmd
+	m.viewport, vpCmd = m.viewport.Update(msg)
+
+	switch msg := msg.(type) {
+	case tea.KeyMsg:
+		switch msg.String() {
+		case "q", "ctrl+c", "esc":
+			return m, tea.Quit
+		case "?":
+			// TODO timer?
+			m.showModal = !m.showModal
 		}
 
 	case tea.WindowSizeMsg:
@@ -541,10 +582,17 @@ func (m model) View() string {
 	picklesX := max(0, (canvasWidth/2)-(picklesWidth/2))
 	picklesY := max(0, (canvasHeight/2)-(picklesHeight/2))
 
-	canvas := lipgloss.NewCanvas(
-		lipgloss.NewLayer(m.viewport.View()).X(0).Y(0),
-		lipgloss.NewLayer(m.helpModal).X(picklesX).Y(picklesY),
-	)
+	var canvas *lipgloss.Canvas
+	if m.showModal {
+		canvas = lipgloss.NewCanvas(
+			lipgloss.NewLayer(m.viewport.View()).X(0).Y(0),
+			lipgloss.NewLayer(m.helpModal).X(picklesX).Y(picklesY),
+		)
+	} else {
+		canvas = lipgloss.NewCanvas(
+			lipgloss.NewLayer(m.viewport.View()).X(0).Y(0),
+		)
+	}
 
 	content := lipgloss.NewStyle().Width(m.width).
 		Render(canvas.Render())
