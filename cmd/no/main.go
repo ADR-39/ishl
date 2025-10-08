@@ -93,7 +93,7 @@ func max(a, b int) int {
 func main() {
 	p := tea.NewProgram(initialModel())
 	if _, err := p.Run(); err != nil {
-		lipgloss.Println("Alas, there was an error:", err)
+		lipgloss.Printf("Could not start program :(\n%v\n", err)
 		os.Exit(1)
 	}
 }
