@@ -1,4 +1,4 @@
-module no
+module ishl
 
 go 1.24.2
 

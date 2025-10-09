@@ -1,7 +1,7 @@
 package main
 
 import (
-	"no/internal/help"
+	"ishl/internal/help"
 	"os"
 
 	"github.com/charmbracelet/bubbles/viewport"
