@@ -1,7 +1,7 @@
 package main
 
 import (
-	"no/internal/views"
+	"no/internal/help"
 	"os"
 
 	"github.com/charmbracelet/bubbles/viewport"
@@ -13,7 +13,7 @@ import (
 type model struct {
 	width, height int
 	viewport      viewport.Model
-	help          views.HelpModel
+	help          help.HelpModel
 }
 
 func initialModel() model {
@@ -21,7 +21,7 @@ func initialModel() model {
 
 	vp.SetContent("CONTENT")
 	return model{
-		help:     views.NewHelpModel(newHelpKeyMap),
+		help:     help.NewHelpModel(newHelpKeyMap),
 		viewport: vp,
 	}
 }
@@ -93,29 +93,29 @@ func main() {
 	}
 }
 
-func newHelpKeyMap() views.KeyMap {
-	return views.KeyMap{
-		views.KeyAssoc{
+func newHelpKeyMap() help.KeyMap {
+	return help.KeyMap{
+		help.KeyAssoc{
 			Key:    "p",
 			Desc:   "push",
-			Action: func() views.KeyMap { return nil },
+			Action: func() help.KeyMap { return nil },
 		},
-		views.KeyAssoc{
+		help.KeyAssoc{
 			Key:    "P",
 			Desc:   "push back",
-			Action: func() views.KeyMap { return nil },
+			Action: func() help.KeyMap { return nil },
 		},
-		views.KeyAssoc{
+		help.KeyAssoc{
 			Key:    "h",
 			Desc:   "history",
 			Action: newSaveHelpKeyMap,
 		},
-		views.KeyAssoc{
+		help.KeyAssoc{
 			Key:    "q",
 			Desc:   "quit",
-			Action: func() views.KeyMap { return nil },
+			Action: func() help.KeyMap { return nil },
 		},
-		views.KeyAssoc{
+		help.KeyAssoc{
 			Key:    "?",
 			Desc:   "help",
 			Action: newHelpKeyMap,
@@ -123,17 +123,17 @@ func newHelpKeyMap() views.KeyMap {
 	}
 }
 
-func newSaveHelpKeyMap() views.KeyMap {
-	return views.KeyMap{
-		views.KeyAssoc{
+func newSaveHelpKeyMap() help.KeyMap {
+	return help.KeyMap{
+		help.KeyAssoc{
 			Key:    "s",
 			Desc:   "save",
-			Action: func() views.KeyMap { return nil },
+			Action: func() help.KeyMap { return nil },
 		},
-		views.KeyAssoc{
+		help.KeyAssoc{
 			Key:    "g",
 			Desc:   "goto",
-			Action: func() views.KeyMap { return nil },
+			Action: func() help.KeyMap { return nil },
 		},
 	}
 }
