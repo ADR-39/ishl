@@ -21,7 +21,7 @@ func initialModel() model {
 
 	vp.SetContent("CONTENT")
 	return model{
-		help:     help.NewHelpModel(newHelpKeyMap),
+		help:     help.NewHelpModel(rootKeyMapFactory),
 		viewport: vp,
 	}
 }
@@ -90,50 +90,5 @@ func main() {
 	if _, err := p.Run(); err != nil {
 		lipgloss.Printf("Could not start program :(\n%v\n", err)
 		os.Exit(1)
-	}
-}
-
-func newHelpKeyMap() help.KeyMap {
-	return help.KeyMap{
-		help.KeyAssoc{
-			Key:    "p",
-			Desc:   "push",
-			Action: func() help.KeyMap { return nil },
-		},
-		help.KeyAssoc{
-			Key:    "P",
-			Desc:   "push back",
-			Action: func() help.KeyMap { return nil },
-		},
-		help.KeyAssoc{
-			Key:    "h",
-			Desc:   "history",
-			Action: newSaveHelpKeyMap,
-		},
-		help.KeyAssoc{
-			Key:    "q",
-			Desc:   "quit",
-			Action: func() help.KeyMap { return nil },
-		},
-		help.KeyAssoc{
-			Key:    "?",
-			Desc:   "help",
-			Action: newHelpKeyMap,
-		},
-	}
-}
-
-func newSaveHelpKeyMap() help.KeyMap {
-	return help.KeyMap{
-		help.KeyAssoc{
-			Key:    "s",
-			Desc:   "save",
-			Action: func() help.KeyMap { return nil },
-		},
-		help.KeyAssoc{
-			Key:    "g",
-			Desc:   "goto",
-			Action: func() help.KeyMap { return nil },
-		},
 	}
 }
