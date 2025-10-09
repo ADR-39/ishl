@@ -21,7 +21,7 @@ func initialModel() model {
 
 	vp.SetContent("CONTENT")
 	return model{
-		help:     views.NewHelpModel(),
+		help:     views.NewHelpModel(newHelpKeyMap),
 		viewport: vp,
 	}
 }
@@ -41,10 +41,13 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch msg.String() {
 		case "q", "ctrl+c", "esc":
 			return m, tea.Quit
-		case "?":
+		// case "p":
+		// 	m.help, hCmd = m.help.Update(views.TogglePushHelpMsg{})
+		// 	return m, tea.Batch(vpCmd, hCmd)
+		default:
 			// TODO timer?
 			var hCmd tea.Cmd
-			m.help, hCmd = m.help.Update(views.ToggleHelpMsg{})
+			m.help, hCmd = m.help.Update(msg)
 			return m, tea.Batch(vpCmd, hCmd)
 		}
 
@@ -82,18 +85,55 @@ func (m model) View() string {
 	return finalContent
 }
 
-// Simple max function for safety
-func max(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
-}
-
 func main() {
 	p := tea.NewProgram(initialModel())
 	if _, err := p.Run(); err != nil {
 		lipgloss.Printf("Could not start program :(\n%v\n", err)
 		os.Exit(1)
+	}
+}
+
+func newHelpKeyMap() views.KeyMap {
+	return views.KeyMap{
+		views.KeyAssoc{
+			Key:    "p",
+			Desc:   "push",
+			Action: func() views.KeyMap { return nil },
+		},
+		views.KeyAssoc{
+			Key:    "P",
+			Desc:   "push back",
+			Action: func() views.KeyMap { return nil },
+		},
+		views.KeyAssoc{
+			Key:    "h",
+			Desc:   "history",
+			Action: newSaveHelpKeyMap,
+		},
+		views.KeyAssoc{
+			Key:    "q",
+			Desc:   "quit",
+			Action: func() views.KeyMap { return nil },
+		},
+		views.KeyAssoc{
+			Key:    "?",
+			Desc:   "help",
+			Action: newHelpKeyMap,
+		},
+	}
+}
+
+func newSaveHelpKeyMap() views.KeyMap {
+	return views.KeyMap{
+		views.KeyAssoc{
+			Key:    "s",
+			Desc:   "save",
+			Action: func() views.KeyMap { return nil },
+		},
+		views.KeyAssoc{
+			Key:    "g",
+			Desc:   "goto",
+			Action: func() views.KeyMap { return nil },
+		},
 	}
 }

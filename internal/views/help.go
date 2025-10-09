@@ -1,8 +1,9 @@
 package views
 
 import (
-	"github.com/charmbracelet/bubbles/help"
-	"github.com/charmbracelet/bubbles/key"
+	"fmt"
+	"strings"
+
 	tea "github.com/charmbracelet/bubbletea"
 	lipglossv1 "github.com/charmbracelet/lipgloss"
 	lipgloss "github.com/charmbracelet/lipgloss/v2"
@@ -12,101 +13,14 @@ import (
 //                                   KeyMap                                  //
 ///////////////////////////////////////////////////////////////////////////////
 
-type KeyMap interface {
-	help.KeyMap          // TODO remove this
-	Keys() []key.Binding // TODO change to [][]key.Bindings (categories, maybe even with title)
-}
+type KeyMap []KeyAssoc
 
-type TopLevelKeyMap struct {
-	Push     key.Binding // dynamic keymap
-	PushBack key.Binding // action
+type KeyMapFactory func() KeyMap
 
-	Edit     key.Binding // dynamic keymap
-	EditBack key.Binding // action
-
-	Enable   key.Binding // dynamic keymap
-	Redirect key.Binding // keymap
-	History  key.Binding // keymap
-}
-
-func (k TopLevelKeyMap) FullHelp() [][]key.Binding {
-	return [][]key.Binding{
-		k.ShortHelp(),
-	}
-}
-
-func (k TopLevelKeyMap) ShortHelp() []key.Binding {
-	return []key.Binding{
-		k.Push,
-		k.PushBack,
-
-		k.Edit,
-		k.EditBack,
-
-		k.Enable,
-		k.Redirect,
-		k.History,
-	}
-}
-
-func (k TopLevelKeyMap) Keys() []key.Binding {
-	return k.ShortHelp()
-}
-
-var TopLevelKeys = TopLevelKeyMap{
-	Push: key.NewBinding(
-		key.WithKeys("p"),
-		key.WithHelp("p", "push command"),
-	),
-	PushBack: key.NewBinding(
-		key.WithKeys("P"),
-		key.WithHelp("P", "push command back"),
-	),
-	Edit: key.NewBinding(
-		key.WithKeys("e"),
-		key.WithHelp("e", "edit command"),
-	),
-	EditBack: key.NewBinding(
-		key.WithKeys("E"),
-		key.WithHelp("E", "edit last command"),
-	),
-	History: key.NewBinding(
-		key.WithKeys("h"),
-		key.WithHelp("h", "history"),
-	),
-}
-
-type DynKeyMap []key.Binding
-
-func NewPushKeyMap() DynKeyMap {
-	return DynKeyMap{
-		key.NewBinding(
-			key.WithKeys("1"),
-			key.WithHelp("1", "echo some basic command"),
-		),
-		key.NewBinding(
-			key.WithKeys("2"),
-			key.WithHelp("2", "echo some another command"),
-		),
-		key.NewBinding(
-			key.WithKeys("3"),
-			key.WithHelp("3", "echo yet another command"),
-		),
-	}
-}
-
-func (k DynKeyMap) ShortHelp() []key.Binding {
-	return k
-}
-
-func (k DynKeyMap) FullHelp() [][]key.Binding {
-	return [][]key.Binding{
-		k.ShortHelp(),
-	}
-}
-
-func (k DynKeyMap) Keys() []key.Binding {
-	return k
+type KeyAssoc struct {
+	Key    string
+	Desc   string
+	Action KeyMapFactory
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -121,20 +35,25 @@ type Styles struct {
 
 // Model contains the state of the help view.
 type HelpModel struct {
-	Width, Height int
-	separator     string
-	ellipsis      string
-	visible       bool
-	styles        Styles
+	topKeyMapFactory KeyMapFactory
+	curKeyMap        KeyMap
+	desc             string
+	Width, Height    int
+	separator        string
+	ellipsis         string
+	visible          bool
+	styles           Styles
 }
 
-// newHelpModel a factory function, returns new helpModel
-func NewHelpModel() HelpModel {
+// NewHelpModel a factory function, returns new helpModel
+func NewHelpModel(f KeyMapFactory) HelpModel {
 	styles := defaultStyles()
 	return HelpModel{
-		separator: " | ",
-		ellipsis:  "…",
-		styles:    styles,
+		separator:        " | ",
+		ellipsis:         "…",
+		styles:           styles,
+		topKeyMapFactory: f,
+		curKeyMap:        f(),
 	}
 }
 
@@ -165,27 +84,34 @@ func defaultStyles() Styles {
 
 }
 
-type ToggleHelpMsg struct{}
-
-func ToggleHelp() tea.Cmd {
-	return func() tea.Msg {
-		return ToggleHelpMsg{}
-	}
-}
-
 func (m HelpModel) Init() tea.Cmd {
 	return nil
 }
 
 func (m HelpModel) Update(msg tea.Msg) (HelpModel, tea.Cmd) {
 	switch msg := msg.(type) {
-	case ToggleHelpMsg:
-		m.visible = !m.visible
-		return m, nil
 	case tea.WindowSizeMsg:
 		m.Width = msg.Width
 		m.Height = msg.Height
 		return m, nil
+	case tea.KeyMsg:
+		for _, k := range m.curKeyMap {
+			if msg.String() == k.Key {
+				m.visible = true
+				m.desc = k.Desc
+				m.curKeyMap = k.Action()
+				if m.curKeyMap == nil {
+					m.desc = ""
+					m.curKeyMap = m.topKeyMapFactory()
+					m.visible = false
+				}
+				return m, nil
+			}
+		}
+
+		m.desc = ""
+		m.curKeyMap = m.topKeyMapFactory()
+		m.visible = false
 	}
 
 	return m, nil
@@ -196,28 +122,22 @@ func (m HelpModel) View() string {
 		return ""
 	}
 
-	titleText := "Top-level Help"
+	if m.desc == "" {
+		m.desc = "help"
+	}
 
-	// TODO: swap with keyMap param
-	text := `p:  push
-e:  edit
-w:  wrap
-y:  yank
-r:  redirect
-h:  history
-f:  files
-d:  disable
-
-q:  quit
-`
+	var builder strings.Builder
+	for _, k := range m.curKeyMap {
+		builder.WriteString(fmt.Sprintf("%s: %s\n", k.Key, k.Desc))
+	}
 
 	centeredTitle := lipgloss.PlaceHorizontal(
 		m.Width, // or just 30?
 		lipgloss.Center,
-		m.styles.titleStyle.Render(titleText),
+		m.styles.titleStyle.Render(m.desc),
 	)
 
-	styledBody := m.styles.bodyStyle.Render(text)
+	styledBody := m.styles.bodyStyle.Render(builder.String())
 	content := lipgloss.JoinVertical(lipgloss.Left, centeredTitle, styledBody)
 	modal := m.styles.modalStyle.Render(content)
 
