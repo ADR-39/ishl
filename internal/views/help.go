@@ -33,27 +33,69 @@ type Styles struct {
 	bodyStyle  lipgloss.Style
 }
 
-// Model contains the state of the help view.
-type HelpModel struct {
+type KeyMapHandler struct {
+	// REVIEW consider globalKeyMap for `q`, `?`, ...
 	topKeyMapFactory KeyMapFactory
 	curKeyMap        KeyMap
 	desc             string
-	Width, Height    int
-	separator        string
-	ellipsis         string
-	visible          bool
-	styles           Styles
+}
+
+func newKeyMapHandler(f KeyMapFactory) KeyMapHandler {
+	return KeyMapHandler{
+		topKeyMapFactory: f,
+		curKeyMap:        f(),
+		desc:             "help",
+	}
+}
+
+func (km *KeyMapHandler) reset() {
+	km.desc = "help"
+	km.curKeyMap = km.topKeyMapFactory()
+}
+
+func (km *KeyMapHandler) getAssoc(msg string) *KeyAssoc {
+	for _, k := range km.curKeyMap {
+		if msg == k.Key {
+			return &k
+		}
+	}
+	return nil
+}
+
+// handleKey handles the keymap logic for the entered key k.
+//
+// Post-conditions:
+// - desc is not empty
+// - curKeyMap is non-nil
+func (km *KeyMapHandler) handleKey(k string) (ok bool) {
+	if k := km.getAssoc(k); k != nil {
+		if km.curKeyMap = k.Action(); km.curKeyMap != nil {
+			return true
+		}
+	}
+
+	km.reset()
+	return false
+}
+
+// Model contains the state of the help view.
+type HelpModel struct {
+	keyMap        KeyMapHandler
+	Width, Height int
+	separator     string
+	ellipsis      string
+	visible       bool
+	styles        Styles
 }
 
 // NewHelpModel a factory function, returns new helpModel
 func NewHelpModel(f KeyMapFactory) HelpModel {
 	styles := defaultStyles()
 	return HelpModel{
-		separator:        " | ",
-		ellipsis:         "…",
-		styles:           styles,
-		topKeyMapFactory: f,
-		curKeyMap:        f(),
+		separator: " | ",
+		ellipsis:  "…",
+		styles:    styles,
+		keyMap:    newKeyMapHandler(f),
 	}
 }
 
@@ -95,23 +137,12 @@ func (m HelpModel) Update(msg tea.Msg) (HelpModel, tea.Cmd) {
 		m.Height = msg.Height
 		return m, nil
 	case tea.KeyMsg:
-		for _, k := range m.curKeyMap {
-			if msg.String() == k.Key {
-				m.visible = true
-				m.desc = k.Desc
-				m.curKeyMap = k.Action()
-				if m.curKeyMap == nil {
-					m.desc = ""
-					m.curKeyMap = m.topKeyMapFactory()
-					m.visible = false
-				}
-				return m, nil
-			}
+		ok := m.keyMap.handleKey(msg.String())
+		if !ok {
+			m.visible = false
+		} else {
+			m.visible = true
 		}
-
-		m.desc = ""
-		m.curKeyMap = m.topKeyMapFactory()
-		m.visible = false
 	}
 
 	return m, nil
@@ -122,19 +153,15 @@ func (m HelpModel) View() string {
 		return ""
 	}
 
-	if m.desc == "" {
-		m.desc = "help"
-	}
-
 	var builder strings.Builder
-	for _, k := range m.curKeyMap {
+	for _, k := range m.keyMap.curKeyMap {
 		builder.WriteString(fmt.Sprintf("%s: %s\n", k.Key, k.Desc))
 	}
 
 	centeredTitle := lipgloss.PlaceHorizontal(
 		m.Width, // or just 30?
 		lipgloss.Center,
-		m.styles.titleStyle.Render(m.desc),
+		m.styles.titleStyle.Render(m.keyMap.desc),
 	)
 
 	styledBody := m.styles.bodyStyle.Render(builder.String())
