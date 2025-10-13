@@ -19,49 +19,39 @@ type model struct {
 	modeline     modeline.Model
 	piles        []Pile
 	selectedPile int
-	selectedPage int
-	pageRange    pageRange
 }
 
-type pageRange struct {
-	firstPage, firstWidth,
-	secondPage, secondWidth int
-}
+// func (p *pageRange) addPage(idx int, pages []Page, width int) {
+// 	if p.firstPage <= idx && idx <= p.secondPage {
+// 		// nothing
+// 	} else {
+// 		// always add on the right
+// 		p.secondPage = idx
+// 		p.fitWidthTrimLeft(pages, width)
+// 	}
+// }
 
-func (p *pageRange) addPage(idx int, pages []Page, width int) {
-	if p.firstPage <= idx && idx <= p.secondPage {
-		// nothing
-	} else {
-		// always add on the right
-		p.secondPage = idx
-		p.fitWidthTrimLeft(pages, width)
-	}
-}
-
-func (p *pageRange) fitWidthTrimLeft(pages []Page, width int) {
-	width -= p.secondWidth
-	for i := p.secondPage - 1; i > p.secondPage+1; i-- {
-		if width+2 > pages[i].output.Width {
-			width -= pages[i].output.Width
-		} else {
-			pages[i].output.Width = width - 2
-			p.firstPage = i
-			width = 0
-			break
-		}
-	}
-	if width > 0 {
-		if width+2 < pages[p.firstPage].output.Width {
-			pages[p.firstPage].output.Width = width - 2
-			p.firstWidth = width - 2
-		}
-	}
-}
+// func (p *pageRange) fitWidthTrimLeft(pages []Page, width int) {
+// 	width -= p.secondWidth
+// 	for i := p.secondPage - 1; i > p.firstPage; i-- {
+// 		if width+2 > pages[i].output.Width {
+// 			width -= pages[i].output.Width
+// 		} else {
+// 			pages[i].output.Width = width - 4
+// 			p.firstPage = 1
+// 			width = 0
+// 			break
+// 		}
+// 	}
+// 	if width > 0 {
+// 		if width+2 < pages[p.firstPage].output.Width {
+// 			pages[p.firstPage].output.Width = width - 2
+// 			p.firstWidth = width - 2
+// 		}
+// 	}
+// }
 
 func initialModel() model {
-	// vp := viewport.New(0, 0)
-	// vp.SetContent("CONTENT")
-
 	ti := textinput.New()
 	piles := make([]Pile, 0)
 	// TODO handle error
@@ -71,8 +61,7 @@ func initialModel() model {
 	piles = append(piles, *p)
 
 	return model{
-		help: help.NewHelpModel(rootKeyMapFactory),
-		// viewport:  vp,
+		help:      help.NewHelpModel(rootKeyMapFactory),
 		textinput: ti,
 		modeline:  modeline.New(),
 		piles:     piles,
@@ -94,13 +83,14 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		hCmd  tea.Cmd
 	)
 	m.help, hCmd = m.help.Update(msg)
-	// m.viewport, vpCmd = m.viewport.Update(msg)
 	m.textinput, pCmd = m.textinput.Update(msg)
 	m.modeline, mCmd = m.modeline.Update(msg)
 
-	pages := &m.piles[m.selectedPile].Pages
+	pile := &m.piles[m.selectedPile]
+	pages := &pile.Pages
 	if len(*pages) > 0 {
-		currentPage := &(*pages)[m.selectedPage]
+		// BUG panic!
+		currentPage := &(*pages)[pile.selectedPage]
 		currentPage.output, oCmd = currentPage.output.Update(msg)
 	}
 
@@ -158,29 +148,10 @@ func (m model) View() string {
 	modelineView := m.modeline.View()
 
 	// construct the tiling pages layout
-	availableWidth := m.width
 	viewportContent := lipgloss.NewStyle().Italic(true).Render("< BLANK >")
 	viewportContent = lipgloss.Place(m.width, m.height-2, lipgloss.Center, lipgloss.Center, viewportContent)
-	if len(m.piles) > 0 && len(m.piles[m.selectedPile].Pages) > 0 {
-		pages := make([]string, 0, len(m.piles[m.selectedPile].Pages))
-		for i, p := range m.piles[m.selectedPile].Pages {
-			if i < m.selectedPage {
-				continue
-			}
-			pageOverflow := availableWidth < p.output.Width+3
-			if pageOverflow {
-				p.output.Width = availableWidth - 2
-			}
-			page := p.output.View()
-			page = lipgloss.NewStyle().Border(lipgloss.NormalBorder()).Render(page)
-			availableWidth -= lipgloss.Width(page)
-			pages = append(pages, page)
-			if pageOverflow {
-				break
-			}
-		}
-
-		viewportContent = lipgloss.JoinHorizontal(lipgloss.Center, pages...)
+	if v := m.piles[m.selectedPile].View(); v != "" {
+		viewportContent = v
 	}
 
 	var finalContent string

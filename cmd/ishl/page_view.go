@@ -31,7 +31,9 @@ func makePageCmd(p pageCmd) func() tea.Msg {
 // Page methods ///////////////////////////////////////////////////////////////
 func (m *model) addPage() tea.Cmd {
 	pile := &m.piles[m.selectedPile]
-	pile.Pages = append(pile.Pages, newPage(withMockData("man man")))
+	p := newPage(withMockData("man man"))
+	pile.Pages = append(pile.Pages, p)
+	pile.pageRange.addPage(pile, len(pile.Pages)-1, m.width)
 
 	return nil
 }
@@ -42,12 +44,16 @@ func (m *model) selectPage() tea.Cmd {
 }
 
 func (m *model) selectNextPage() tea.Cmd {
-	m.selectedPage++
+	pl := &m.piles[m.selectedPile]
+	pl.selectedPage++
+	pl.pageRange.selectPage(pl)
 	return nil
 }
 
 func (m *model) selectPrevPage() tea.Cmd {
-	m.selectedPage--
+	pl := &m.piles[m.selectedPile]
+	pl.selectedPage--
+	pl.pageRange.selectPage(pl)
 	return nil
 }
 
@@ -64,9 +70,9 @@ func (m *model) stashPage() tea.Cmd {
 func (m *model) resizePage() tea.Cmd {
 	// TODO keymap with 1-9 steps, +, - keys
 	// with threshold in maxWidth and minWidth
-	pages := &m.piles[m.selectedPile].Pages
-	if len(*pages) > 0 {
-		(*pages)[m.selectedPage].output.Width += 8
+	pile := &m.piles[m.selectedPile]
+	if len(pile.Pages) > 0 {
+		pile.CurrentPage().output.Width += 8
 	}
 	return nil
 }
