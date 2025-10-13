@@ -2,6 +2,7 @@ package help
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -15,12 +16,37 @@ import (
 
 type KeyMap []KeyAssoc
 
-type KeyMapFactory func() KeyMap
+type KeyMapFactory func() (KeyMap, tea.Cmd)
 
 type KeyAssoc struct {
 	Key    string
 	Desc   string
 	Action KeyMapFactory
+}
+
+type DescActionPair struct {
+	Desc   string
+	Action KeyMapFactory
+}
+
+// type keyMapMsg []DescActionPair
+type keyMapMsg struct {
+	keyMap KeyMap
+}
+
+func MakeDyanmicKeyMap(data []DescActionPair) tea.Cmd {
+	keyMap := make(KeyMap, 0, len(data))
+	for i, d := range data {
+		keyMap = append(keyMap, KeyAssoc{
+			Key:    strconv.Itoa(i),
+			Desc:   d.Desc,
+			Action: d.Action,
+		})
+	}
+
+	return func() tea.Msg {
+		return keyMapMsg{keyMap: keyMap}
+	}
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -41,16 +67,18 @@ type KeyMapHandler struct {
 }
 
 func newKeyMapHandler(f KeyMapFactory) KeyMapHandler {
+	curKeyMap, _ := f()
+
 	return KeyMapHandler{
 		topKeyMapFactory: f,
-		curKeyMap:        f(),
+		curKeyMap:        curKeyMap,
 		desc:             "help",
 	}
 }
 
 func (km *KeyMapHandler) reset() {
 	km.desc = "help"
-	km.curKeyMap = km.topKeyMapFactory()
+	km.curKeyMap, _ = km.topKeyMapFactory()
 }
 
 func (km *KeyMapHandler) getAssoc(msg string) *KeyAssoc {
@@ -67,25 +95,28 @@ func (km *KeyMapHandler) getAssoc(msg string) *KeyAssoc {
 // Post-conditions:
 // - desc is not empty
 // - curKeyMap is non-nil
-func (km *KeyMapHandler) handleKey(k string) (ok bool) {
+func (km *KeyMapHandler) handleKey(k string) (ok bool, cmd tea.Cmd) {
 	if k := km.getAssoc(k); k != nil {
-		if km.curKeyMap = k.Action(); km.curKeyMap != nil {
-			return true
+		// TODO return 3rd arg `ok` from `Action` some keymaps are
+		// built dynamically with the loop
+		if km.curKeyMap, cmd = k.Action(); km.curKeyMap != nil {
+			return true, cmd
 		}
 	}
 
 	km.reset()
-	return false
+	return false, cmd
 }
 
 // Model contains the state of the help view.
 type HelpModel struct {
-	keyMap        KeyMapHandler
-	Width, Height int
-	separator     string
-	ellipsis      string
-	visible       bool
-	styles        Styles
+	keyMap KeyMapHandler
+	// REVIEW consider delete
+	// Width, Height int
+	separator string
+	ellipsis  string
+	visible   bool
+	styles    Styles
 }
 
 // NewHelpModel a factory function, returns new helpModel
@@ -106,7 +137,7 @@ func defaultStyles() Styles {
 			BorderForeground(lipglossv1.AdaptiveColor{Light: "#000000", Dark: "#12488b"}). // blue border
 			Height(10).
 			Width(34).
-			Padding(2, 0, 2, 0),
+			Padding(1, 0, 1, 0),
 
 		// Style for the centered title text
 		titleStyle: lipgloss.NewStyle().
@@ -114,8 +145,7 @@ func defaultStyles() Styles {
 			Underline(true).
 			Align(lipgloss.Center).
 			Width(30).
-			PaddingLeft(4).
-			PaddingBottom(2).
+			PaddingBottom(1).
 			Foreground(lipglossv1.AdaptiveColor{Light: "#000000", Dark: "#ecbe7b"}), // yellow title
 
 		// Style for the keybinding text (left-aligned)
@@ -131,21 +161,28 @@ func (m HelpModel) Init() tea.Cmd {
 }
 
 func (m HelpModel) Update(msg tea.Msg) (HelpModel, tea.Cmd) {
+	var cmd tea.Cmd
+
 	switch msg := msg.(type) {
-	case tea.WindowSizeMsg:
-		m.Width = msg.Width
-		m.Height = msg.Height
-		return m, nil
+	// REVIEW consider delete
+	// case tea.WindowSizeMsg:
+	// 	m.Width = msg.Width
+	// 	m.Height = msg.Height
+	// 	return m, nil
 	case tea.KeyMsg:
-		ok := m.keyMap.handleKey(msg.String())
+		var ok bool
+		ok, cmd = m.keyMap.handleKey(msg.String())
 		if !ok {
 			m.visible = false
 		} else {
 			m.visible = true
 		}
+	case keyMapMsg:
+		m.visible = true
+		m.keyMap.curKeyMap = msg.keyMap
 	}
 
-	return m, nil
+	return m, cmd
 }
 
 func (m HelpModel) View() string {
@@ -159,7 +196,7 @@ func (m HelpModel) View() string {
 	}
 
 	centeredTitle := lipgloss.PlaceHorizontal(
-		m.Width, // or just 30?
+		0,
 		lipgloss.Center,
 		m.styles.titleStyle.Render(m.keyMap.desc),
 	)

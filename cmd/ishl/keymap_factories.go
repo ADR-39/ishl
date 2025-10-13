@@ -1,14 +1,24 @@
 package main
 
-import "ishl/internal/help"
+import (
+	"ishl/internal/help"
+	"ishl/internal/textinput"
+
+	tea "github.com/charmbracelet/bubbletea"
+)
 
 var (
-	nilKeyMap         = func() help.KeyMap { return nil }
+	nilKeyMap = func() (help.KeyMap, tea.Cmd) { return nil, nil }
+	cmdKeyMap = func(cmds ...tea.Cmd) func() (help.KeyMap, tea.Cmd) {
+		return func() (help.KeyMap, tea.Cmd) {
+			return nil, tea.Batch(cmds...)
+		}
+	}
 	rootKeyMapFactory = newHelpKeyMap
 )
 
-func newHelpKeyMap() help.KeyMap {
-	return help.KeyMap{
+func newHelpKeyMap() (help.KeyMap, tea.Cmd) {
+	km := help.KeyMap{
 		help.KeyAssoc{
 			Key:    "p",
 			Desc:   "page",
@@ -18,6 +28,11 @@ func newHelpKeyMap() help.KeyMap {
 			Key:    "|",
 			Desc:   "pipe",
 			Action: newPipeKeyMap,
+		},
+		help.KeyAssoc{
+			Key:    "i",
+			Desc:   "pile",
+			Action: newPileKeyMap,
 		},
 		help.KeyAssoc{
 			Key:    "h",
@@ -35,10 +50,12 @@ func newHelpKeyMap() help.KeyMap {
 			Action: newHelpKeyMap,
 		},
 	}
+	return km, nil
 }
 
-func newHistoryKeyMap() help.KeyMap {
-	return help.KeyMap{
+// DEPRECATED history is a pile
+func newHistoryKeyMap() (help.KeyMap, tea.Cmd) {
+	km := help.KeyMap{
 		help.KeyAssoc{
 			Key:    "r",
 			Desc:   "redirect",
@@ -55,10 +72,11 @@ func newHistoryKeyMap() help.KeyMap {
 			Action: nilKeyMap,
 		},
 	}
+	return km, nil
 }
 
-func newPipeKeyMap() help.KeyMap {
-	return help.KeyMap{
+func newPipeKeyMap() (help.KeyMap, tea.Cmd) {
+	km := help.KeyMap{
 		help.KeyAssoc{
 			Key:    "e",
 			Desc:   "enable",
@@ -80,10 +98,11 @@ func newPipeKeyMap() help.KeyMap {
 			Action: nilKeyMap,
 		},
 	}
+	return km, nil
 }
 
-func newPageKeyMap() help.KeyMap {
-	return help.KeyMap{
+func newCurrentPageKeyMap() (help.KeyMap, tea.Cmd) {
+	km := help.KeyMap{
 		help.KeyAssoc{
 			Key:    "y",
 			Desc:   "yank",
@@ -92,7 +111,7 @@ func newPageKeyMap() help.KeyMap {
 		help.KeyAssoc{
 			Key:    "e",
 			Desc:   "edit",
-			Action: nilKeyMap,
+			Action: cmdKeyMap(textinput.ToggleTextinput),
 		},
 		help.KeyAssoc{
 			Key:    "x",
@@ -125,10 +144,11 @@ func newPageKeyMap() help.KeyMap {
 			Action: nilKeyMap,
 		},
 	}
+	return km, nil
 }
 
-func newQuitKeyMap() help.KeyMap {
-	return help.KeyMap{
+func newQuitKeyMap() (help.KeyMap, tea.Cmd) {
+	km := help.KeyMap{
 		help.KeyAssoc{
 			Key:    "q",
 			Desc:   "quit",
@@ -140,4 +160,72 @@ func newQuitKeyMap() help.KeyMap {
 			Action: nilKeyMap,
 		},
 	}
+	return km, nil
+}
+
+func newPileKeyMap() (help.KeyMap, tea.Cmd) {
+	km := help.KeyMap{
+		help.KeyAssoc{
+			Key:    "s",
+			Desc:   "select pile",
+			Action: cmdKeyMap(requestSelectPileCmd),
+		},
+		help.KeyAssoc{
+			Key:    "n",
+			Desc:   "new pile",
+			Action: cmdKeyMap(requestAddPileCmd),
+		},
+		help.KeyAssoc{
+			Key:    "r",
+			Desc:   "rename pile",
+			Action: cmdKeyMap(requestRenamePileMsg),
+		},
+		help.KeyAssoc{
+			Key:    "d",
+			Desc:   "delete pile",
+			Action: cmdKeyMap(requestDeletePileMsg),
+		},
+		help.KeyAssoc{
+			Key:    "m",
+			Desc:   "mark pile persistent",
+			Action: cmdKeyMap(requestMarkPersistentPileMsg),
+		},
+	}
+	return km, nil
+}
+
+func newPageKeyMap() (help.KeyMap, tea.Cmd) {
+	km := help.KeyMap{
+		help.KeyAssoc{
+			Key:    "s",
+			Desc:   "select page",
+			Action: cmdKeyMap(makePageCmd(selectPage)),
+		},
+		help.KeyAssoc{
+			Key:    "n",
+			Desc:   "new page",
+			Action: cmdKeyMap(makePageCmd(addPage)),
+		},
+		help.KeyAssoc{
+			Key:    "]",
+			Desc:   "next page",
+			Action: cmdKeyMap(makePageCmd(selectNextPage)),
+		},
+		help.KeyAssoc{
+			Key:    "[",
+			Desc:   "previous page",
+			Action: cmdKeyMap(makePageCmd(selectPrevPage)),
+		},
+		help.KeyAssoc{
+			Key:    "r",
+			Desc:   "resize page",
+			Action: cmdKeyMap(makePageCmd(resizePage)),
+		},
+		help.KeyAssoc{
+			Key:    "S",
+			Desc:   "stash page",
+			Action: cmdKeyMap(makePageCmd(stashPage)),
+		},
+	}
+	return km, nil
 }
