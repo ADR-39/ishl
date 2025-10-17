@@ -86,12 +86,11 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.textinput, pCmd = m.textinput.Update(msg)
 	m.modeline, mCmd = m.modeline.Update(msg)
 
-	pile := &m.piles[m.selectedPile]
-	pages := &pile.Pages
-	if len(*pages) > 0 {
+	pile := m.piles[m.selectedPile]
+	if len(pile.Pages) > 0 {
 		// BUG panic!
-		currentPage := &(*pages)[pile.selectedPage]
-		currentPage.output, oCmd = currentPage.output.Update(msg)
+		currentPage := pile.CurrentPage()
+		currentPage.output, oCmd = pile.CurrentPage().output.Update(msg)
 	}
 
 	switch msg := msg.(type) {
@@ -132,7 +131,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			for j := range currentPile.Pages {
 				currentPage := &currentPile.Pages[j]
-				currentPage.output.Width = (msg.Width/len(currentPile.Pages) - 2)
 				currentPage.output.Height = msg.Height - 3
 			}
 		}

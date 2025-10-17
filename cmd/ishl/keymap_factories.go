@@ -222,6 +222,11 @@ func newPageKeyMap() (help.KeyMap, tea.Cmd) {
 			Action: cmdKeyMap(makePageCmd(resizePage)),
 		},
 		help.KeyAssoc{
+			Key:    "d",
+			Desc:   "delete page",
+			Action: cmdKeyMap(makePageCmd(deletePage)),
+		},
+		help.KeyAssoc{
 			Key:    "S",
 			Desc:   "stash page",
 			Action: cmdKeyMap(makePageCmd(stashPage)),

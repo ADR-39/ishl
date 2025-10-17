@@ -41,49 +41,6 @@ type pageRange struct {
 	endPage, endWidth int
 }
 
-// func (pr *pageRange) computeRange(pl *Pile) {
-// 	switch {
-// 	case pl.selectedPage < pr.beginPage && pl.selectedPage < pr.endPage:
-// 		// NOTHING
-// 	case pl.selectedPage == pr.beginPage:
-// 		widthDiff := pl.CurrentPage().output.Width - pr.beginWidth
-// 		pr.beginWidth += widthDiff
-// 		pr.endWidth -= widthDiff
-// 	case pl.selectedPage == pr.endPage:
-// 		widthDiff := pl.CurrentPage().output.Width - pr.endWidth
-// 		pr.beginWidth -= widthDiff
-// 		pr.endWidth += widthDiff
-// 	case pl.selectedPage < pr.beginPage:
-// 		// similar to the following
-// 	case pl.selectedPage > pr.endPage:
-// 		pr.endPage = pl.selectedPage
-// 		pr.endWidth = pl.Pages[pr.endPage].output.Width
-
-// 		currentWidth := pr.endWidth
-
-// 		// Iterate backward from the page *before* the selected one.
-// 		for i := pl.selectedPage - 1; i >= 0; i-- {
-// 			pageWidth := pl.Pages[i].output.Width
-
-// 			if currentWidth+pageWidth <= termWidth {
-// 				// Room for the full page.
-// 				currentWidth += pageWidth
-// 				pr.beginPage = i
-// 				pr.beginWidth = pageWidth // Full width
-// 			} else if currentWidth < termWidth {
-// 				// Only room for a partial page. This is the new beginPage.
-// 				pr.beginPage = i
-// 				pr.beginWidth = termWidth - currentWidth // Partial width
-// 				break                                    // Stop packing
-// 			} else {
-// 				// No room left, the previous page was the beginPage.
-// 				break
-// 			}
-// 		}
-// 	}
-
-// }
-
 type WithPileOption func(*Pile)
 
 func (pr *pageRange) consumedWidth(pl *Pile) int {
@@ -121,8 +78,34 @@ func (pr *pageRange) addPage(pl *Pile, idx, width int) {
 	// TODO other cases, page not added at the end.. added next?
 }
 
-func (p *pageRange) deletePage(idx int) {
-	// REVIEW stub function
+func (pr *pageRange) deletePage(pl *Pile, deletedPageWidth int) {
+	// REVIEW not sure about this diff var
+	var selectedPageDiff int
+	if pr.beginPage < pl.selectedPage {
+		selectedPageDiff = pl.CurrentPage().output.Width
+	} else if pr.beginPage == pl.selectedPage {
+		selectedPageDiff = pl.CurrentPage().output.Width - pr.beginWidth
+	} else {
+		// TODO
+	}
+
+	if len(pl.Pages) <= pr.endPage {
+		pr.endPage--
+	}
+	freeWidth := deletedPageWidth - selectedPageDiff
+	for {
+		// BUG panic
+		pg := &pl.Pages[pr.endPage]
+		// take into account the pg.width, this is already (partially, at least) consumed!
+		if freeWidth <= pg.output.Width {
+			pr.endWidth = freeWidth // BUG, wrong value!
+			break
+		}
+
+		pr.endWidth = pg.output.Width
+		freeWidth -= pr.endWidth
+		pr.endPage++
+	}
 }
 
 func (pr *pageRange) selectPage(pl *Pile) {

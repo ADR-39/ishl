@@ -1,6 +1,10 @@
 package main
 
-import tea "github.com/charmbracelet/bubbletea"
+import (
+	"slices"
+
+	tea "github.com/charmbracelet/bubbletea"
+)
 
 // Msg ////////////////////////////////////////////////////////////////////////
 type pageCmd int8
@@ -58,11 +62,25 @@ func (m *model) selectPrevPage() tea.Cmd {
 }
 
 func (m *model) deletePage() tea.Cmd {
-	// TODO
+	pl := &m.piles[m.selectedPile]
+	deletedWidth := pl.CurrentPage().output.Width
+	pl.Pages = slices.Delete(pl.Pages, pl.selectedPage, pl.selectedPage+1)
+	// TODO handle only single page case
+	if pl.selectedPage > 0 {
+		pl.selectedPage--
+	}
+	if len(pl.Pages) > 0 {
+		pl.pageRange.deletePage(pl, deletedWidth)
+	}
 	return nil
 }
 
 func (m *model) stashPage() tea.Cmd {
+	// TODO
+	return nil
+}
+
+func (m *model) centerPage() tea.Cmd {
 	// TODO
 	return nil
 }
