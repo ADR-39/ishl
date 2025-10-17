@@ -15,7 +15,7 @@ const (
 var (
 	ErrInvalidPileState = errors.New("invalid pile state")
 	pageStyle           = lipgloss.NewStyle().Border(lipgloss.NormalBorder())
-	selectedPageStyle   = pageStyle.BorderForeground(lipgloss.AdaptiveColor{Light: "#000000", Dark: "#ecbe7b"})
+	selectedPageStyle   = pageStyle.BorderForeground(lipgloss.AdaptiveColor{Light: "#000000", Dark: "#0aa43e"})
 )
 
 func getPageStyle(isSelected bool) lipgloss.Style {

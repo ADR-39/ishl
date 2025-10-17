@@ -134,7 +134,7 @@ func defaultStyles() Styles {
 	return Styles{
 		modalStyle: lipgloss.NewStyle().
 			Border(lipgloss.RoundedBorder()).
-			BorderForeground(lipglossv1.AdaptiveColor{Light: "#000000", Dark: "#12488b"}). // blue border
+			BorderForeground(lipglossv1.AdaptiveColor{Light: "#000000", Dark: "#0aa43e"}). // green border
 			Height(10).
 			Width(34).
 			Padding(1, 0, 1, 0),

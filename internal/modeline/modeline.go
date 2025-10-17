@@ -48,14 +48,14 @@ func (m Model) View() string {
 	status := lipgloss.NewStyle().
 		// Foreground(lipgloss.Color("#3e7e5f")).
 		// Foreground(lipgloss.Color("#111")).
-		Background(lipgloss.Color("#337bda")).
+		Background(lipgloss.Color("#666")).
 		Bold(true).
 		Padding(0, 1).
 		Render(m.status)
 	pid := lipgloss.NewStyle().
 		// Foreground(lipgloss.Color("#98be65")).
 		// Foreground(lipgloss.Color("#111")).
-		Background(lipgloss.Color("#337bda")).
+		Background(lipgloss.Color("#666")).
 		Padding(0, 1).
 		Render(strconv.Itoa(m.pid))
 	leftWidth := m.width - (lipgloss.Width(status) + lipgloss.Width(pid))
@@ -63,7 +63,7 @@ func (m Model) View() string {
 	paginator = lipgloss.NewStyle().
 		// Foreground(lipgloss.Color("#98be65")).
 		// Foreground(lipgloss.Color("#111")).
-		Background(lipgloss.Color("#337bda")).
+		Background(lipgloss.Color("#666")).
 		Render(paginator)
 
 	return lipgloss.JoinHorizontal(lipgloss.Center, status, paginator, pid)
