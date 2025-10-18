@@ -2,6 +2,7 @@ package main
 
 import (
 	"ishl/internal/help"
+	"ishl/internal/page"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -44,8 +45,8 @@ func requestMarkPersistentPileMsg() tea.Msg {
 
 // Pile methods ////////////////////////////////////////////////////////////////////
 func (m *model) AddPile() tea.Cmd {
-	pile, _ := NewPile(
-		WithPileRandomName(),
+	pile := page.NewPile(
+		page.WithPileRandomName(),
 	)
 
 	// TODO: pile must be unique

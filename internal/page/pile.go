@@ -1,4 +1,4 @@
-package main
+package page
 
 import (
 	"errors"
@@ -48,10 +48,6 @@ func (pl *Pile) CurrentPage() *Page {
 	return &pl.Pages[pl.selectedPage]
 }
 
-func (m *model) CurrentPile() *Pile {
-	return &m.piles[m.selectedPile]
-}
-
 // ViewName returns the presentation string for the page name
 func (pl Pile) ViewName() string {
 	if pl.Persistent {
@@ -78,23 +74,17 @@ func WithPilePersistent() WithPileOption {
 	}
 }
 
-func NewPile(opts ...WithPileOption) (*Pile, error) {
+func NewPile(opts ...WithPileOption) *Pile {
 	p := Pile{Pages: make([]Page, 0)}
-	// p.Pages = append(p.Pages, newPage(withMockData("man man")))
 
 	for _, opt := range opts {
 		opt(&p)
 	}
 
-	err := p.validate()
-	if err != nil {
-		return nil, err
-	}
-
-	return &p, nil
+	return &p
 }
 
-// TODO
+// REVIEW validate runs in NewPile to validate the state.. is it required!?
 func (pl Pile) validate() error {
 	// return ErrInvalidPileState
 	return nil
@@ -104,26 +94,26 @@ func (pl Pile) validate() error {
 //                              Pages Management                             //
 ///////////////////////////////////////////////////////////////////////////////
 
-// selectNextPage selects the page next to the selected one
-func (pl *Pile) selectNextPage() {
+// SelectNextPage selects the page next to the selected one
+func (pl *Pile) SelectNextPage() {
 	pl.selectedPage++
 	width := pl.offset.width
 
 	for _, pg := range pl.Pages[pl.offset.page+1 : pl.selectedPage+1] {
-		width += pg.output.Width
+		width += pg.Output.Width
 	}
 
 	offsetWidth := width - pl.FrameWidth
 	if offsetWidth > 0 {
-		pl.scrollHorizontal(offsetWidth)
+		pl.ScrollHorizontal(offsetWidth)
 	}
 }
 
-// selectPrevPage selects the page previous to the selected one
-func (pl *Pile) selectPrevPage() {
+// SelectPrevPage selects the page previous to the selected one
+func (pl *Pile) SelectPrevPage() {
 	pl.selectedPage--
 	pl.offset.page = pl.selectedPage
-	pl.offset.width = pl.Pages[pl.selectedPage].output.Width
+	pl.offset.width = pl.Pages[pl.selectedPage].Output.Width
 }
 
 func (pl *Pile) View() string {
@@ -132,34 +122,33 @@ func (pl *Pile) View() string {
 	}
 
 	firstPg := pl.Pages[pl.offset.page]
-	firstPg.output.Width = pl.offset.width
+	firstPg.Output.Width = pl.offset.width
 	width := pl.offset.width + borderLen
 
 	pagesV := make([]string, 0)
-	v := getPageStyle(pl.offset.page == pl.selectedPage).Render(firstPg.output.View())
+	v := getPageStyle(pl.offset.page == pl.selectedPage).Render(firstPg.Output.View())
 	pagesV = append(pagesV, v)
 
 	var diff int
 	for i, pg := range pl.Pages[pl.offset.page+1:] {
-		diff = pl.FrameWidth - (width + pg.output.Width + borderLen)
+		diff = pl.FrameWidth - (width + pg.Output.Width + borderLen)
 		i += pl.offset.page + 1
 		if diff <= 0 {
-			pg.output.Width += diff
-			v = getPageStyle(i == pl.selectedPage).Render(pg.output.View())
+			pg.Output.Width += diff
+			v = getPageStyle(i == pl.selectedPage).Render(pg.Output.View())
 			pagesV = append(pagesV, v)
 			break
 		}
 
-		v = getPageStyle(i == pl.selectedPage).Render(pg.output.View())
+		v = getPageStyle(i == pl.selectedPage).Render(pg.Output.View())
 		pagesV = append(pagesV, v)
-		width += pg.output.Width + borderLen
+		width += pg.Output.Width + borderLen
 	}
 
-	// return strconv.Itoa(-diff)
 	return lipgloss.JoinHorizontal(lipgloss.Top, pagesV...)
 }
 
-func (pl *Pile) deletePage() {
+func (pl *Pile) DeletePage() {
 	pl.Pages = slices.Delete(pl.Pages, pl.selectedPage, pl.selectedPage+1)
 	if len(pl.Pages) == 0 {
 		return
@@ -172,21 +161,21 @@ func (pl *Pile) deletePage() {
 		pl.selectedPage--
 	}
 	if pl.selectedPage == pl.offset.page {
-		pl.offset.width = pl.Pages[pl.selectedPage].output.Width
+		pl.offset.width = pl.Pages[pl.selectedPage].Output.Width
 	}
 }
 
-func (pl *Pile) addPage() {
-	p := newPage(withMockData("man man"))
+func (pl *Pile) AddPage() {
+	p := NewPage(WithMockData("man man"))
 	if len(pl.Pages) == 0 {
 		pl.Pages = slices.Insert(pl.Pages, pl.selectedPage, p)
-		pl.offset.width = p.output.Width
+		pl.offset.width = p.Output.Width
 		return
 	}
 	pl.Pages = slices.Insert(pl.Pages, pl.selectedPage+1, p)
 }
 
-func (pl *Pile) scrollHorizontal(offset int) {
+func (pl *Pile) ScrollHorizontal(offset int) {
 	offsetAbs := int(math.Abs(float64(offset)))
 	sign := 1
 	if offset < 0 {
@@ -195,30 +184,30 @@ func (pl *Pile) scrollHorizontal(offset int) {
 
 	for offsetAbs > 0 {
 		// BUG if 2 pages, then moved to the second, offsetWidthDiff is 0 and next page will show solely!
-		offsetWidthDiff := pl.Pages[pl.offset.page].output.Width - pl.offset.width
+		offsetWidthDiff := pl.Pages[pl.offset.page].Output.Width - pl.offset.width
 		if offsetWidthDiff > 0 {
 			w := min(offsetAbs, offsetWidthDiff)
 			pl.offset.width += w
 			offsetAbs -= w
 		} else {
 			pl.offset.page += sign
-			pl.offset.width = pl.Pages[pl.offset.page].output.Width
+			pl.offset.width = pl.Pages[pl.offset.page].Output.Width
 			offsetAbs = 0
 		}
 	}
 }
 
-func (pl *Pile) resizePage(n int) {
+func (pl *Pile) ResizePage(n int) {
 	if len(pl.Pages) == 0 {
 		return
 	}
 
-	pl.CurrentPage().output.Width += n
+	pl.CurrentPage().Output.Width += n
 	if pl.selectedPage == pl.offset.page {
 		pl.offset.width += n
 	}
 }
 
-func (pl *Pile) centerPage() {
+func (pl *Pile) CenterPage() {
 	// TODO
 }

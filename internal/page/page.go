@@ -1,4 +1,4 @@
-package main
+package page
 
 import (
 	"os/exec"
@@ -8,14 +8,14 @@ import (
 
 type Page struct {
 	cmd string
-	// output tea.Model
-	output viewport.Model
+	// Output tea.Model
+	Output viewport.Model
 	status string // TODO enum probably better
 }
 
 type WithPageOption func(*Page)
 
-func newPage(opts ...WithPageOption) Page {
+func NewPage(opts ...WithPageOption) Page {
 	var page Page
 	for _, opt := range opts {
 		opt(&page)
@@ -24,14 +24,14 @@ func newPage(opts ...WithPageOption) Page {
 	return page
 }
 
-func withPageSet(cmd string, output viewport.Model) WithPageOption {
+func WithPageSet(cmd string, output viewport.Model) WithPageOption {
 	return func(p *Page) {
 		p.cmd = cmd
-		p.output = output
+		p.Output = output
 	}
 }
 
-func withPageExec(cmd string) WithPageOption {
+func WithPageExec(cmd string) WithPageOption {
 	return func(p *Page) {
 		p.cmd = cmd
 		// TODO
@@ -39,17 +39,17 @@ func withPageExec(cmd string) WithPageOption {
 	}
 }
 
-func withMockData(cmd string) WithPageOption {
+func WithMockData(cmd string) WithPageOption {
 	return func(p *Page) {
 		p.cmd = cmd
-		p.output = viewport.New(90, 40)
+		p.Output = viewport.New(90, 40)
 
 		cmd := exec.Command("man", "ls")
 		o, err := cmd.Output()
 		if err != nil {
-			p.output.SetContent(err.Error())
+			p.Output.SetContent(err.Error())
 		} else {
-			p.output.SetContent(string(o))
+			p.Output.SetContent(string(o))
 		}
 	}
 }

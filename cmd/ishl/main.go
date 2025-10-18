@@ -3,6 +3,7 @@ package main
 import (
 	"ishl/internal/help"
 	"ishl/internal/modeline"
+	"ishl/internal/page"
 	"ishl/internal/textinput"
 	"os"
 
@@ -17,7 +18,7 @@ type model struct {
 	help         help.HelpModel
 	textinput    textinput.Model
 	modeline     modeline.Model
-	piles        []Pile
+	piles        []page.Pile
 	selectedPile int
 }
 
@@ -53,10 +54,10 @@ type model struct {
 
 func initialModel() model {
 	ti := textinput.New()
-	piles := make([]Pile, 0)
+	piles := make([]page.Pile, 0)
 	// TODO handle error
-	p, _ := NewPile(
-		WithPileSetName("default"),
+	p := page.NewPile(
+		page.WithPileSetName("default"),
 	)
 	piles = append(piles, *p)
 
@@ -88,9 +89,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	pile := m.piles[m.selectedPile]
 	if len(pile.Pages) > 0 {
-		// BUG panic!
 		currentPage := pile.CurrentPage()
-		currentPage.output, oCmd = pile.CurrentPage().output.Update(msg)
+		currentPage.Output, oCmd = pile.CurrentPage().Output.Update(msg)
 	}
 
 	switch msg := msg.(type) {
@@ -133,7 +133,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 			for j := range currentPile.Pages {
 				currentPage := &currentPile.Pages[j]
-				currentPage.output.Height = msg.Height - 3
+				currentPage.Output.Height = msg.Height - 3
 			}
 		}
 	}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"ishl/internal/help"
+	"ishl/internal/page"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -33,8 +34,12 @@ func makePageCmd(p pageCmd) func() tea.Msg {
 }
 
 // Page methods ///////////////////////////////////////////////////////////////
+func (m *model) CurrentPile() *page.Pile {
+	return &m.piles[m.selectedPile]
+}
+
 func (m *model) addPage() tea.Cmd {
-	m.CurrentPile().addPage()
+	m.CurrentPile().AddPage()
 	return nil
 }
 
@@ -44,17 +49,17 @@ func (m *model) selectPage() tea.Cmd {
 }
 
 func (m *model) selectNextPage() tea.Cmd {
-	m.CurrentPile().selectNextPage()
+	m.CurrentPile().SelectNextPage()
 	return nil
 }
 
 func (m *model) selectPrevPage() tea.Cmd {
-	m.CurrentPile().selectPrevPage()
+	m.CurrentPile().SelectPrevPage()
 	return nil
 }
 
 func (m *model) deletePage() tea.Cmd {
-	m.CurrentPile().deletePage()
+	m.CurrentPile().DeletePage()
 	return nil
 }
 
@@ -64,19 +69,20 @@ func (m *model) stashPage() tea.Cmd {
 }
 
 func (m *model) centerPage() tea.Cmd {
-	m.CurrentPile().centerPage()
+	m.CurrentPile().CenterPage()
 
 	return nil
 }
 
 func (m *model) resizePage() tea.Cmd {
+	const step = 8
 	pl := m.CurrentPile()
 	km := help.KeyMap{
 		help.KeyAssoc{
 			Key:  "+",
 			Desc: "increment width",
 			Action: func() (help.KeyMap, tea.Cmd) {
-				pl.resizePage(8)
+				pl.ResizePage(step)
 				return nil, nil
 			},
 		},
@@ -84,7 +90,7 @@ func (m *model) resizePage() tea.Cmd {
 			Key:  "-",
 			Desc: "decrement width",
 			Action: func() (help.KeyMap, tea.Cmd) {
-				pl.resizePage(-8)
+				pl.ResizePage(step)
 				return nil, nil
 			},
 		},
