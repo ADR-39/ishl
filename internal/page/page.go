@@ -2,6 +2,7 @@ package page
 
 import (
 	"os/exec"
+	"strings"
 
 	"github.com/charmbracelet/bubbles/viewport"
 )
@@ -44,12 +45,20 @@ func WithMockData(cmd string) WithPageOption {
 		p.cmd = cmd
 		p.Output = viewport.New(90, 40)
 
-		cmd := exec.Command("man", "ls")
+		tokens := strings.Split(cmd, " ")
+		cmd := exec.Command(tokens[0], tokens[1:]...)
 		o, err := cmd.Output()
 		if err != nil {
 			p.Output.SetContent(err.Error())
 		} else {
 			p.Output.SetContent(string(o))
 		}
+	}
+}
+
+func WithPageSize(width, height int) WithPageOption {
+	return func(p *Page) {
+		p.Output.Height = height
+		p.Output.Width = width
 	}
 }

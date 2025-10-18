@@ -30,11 +30,12 @@ func getPageStyle(isSelected bool) lipgloss.Style {
 
 // Pile represents a pile of pages
 type Pile struct {
-	FrameWidth int
-	Pages      []Page
-	Name       string
-	Persistent bool
-	offset     struct {
+	FrameWidth  int
+	FrameHeight int
+	Pages       []Page
+	Name        string
+	Persistent  bool
+	offset      struct {
 		page  int
 		width int
 	}
@@ -166,7 +167,10 @@ func (pl *Pile) DeletePage() {
 }
 
 func (pl *Pile) AddPage() {
-	p := NewPage(WithMockData("man man"))
+	p := NewPage(
+		WithMockData("man ls"),
+		WithPageSize(90, pl.FrameHeight),
+	)
 	if len(pl.Pages) == 0 {
 		pl.Pages = slices.Insert(pl.Pages, pl.selectedPage, p)
 		pl.offset.width = p.Output.Width

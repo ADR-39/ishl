@@ -22,36 +22,6 @@ type model struct {
 	selectedPile int
 }
 
-// func (p *pageRange) addPage(idx int, pages []Page, width int) {
-// 	if p.firstPage <= idx && idx <= p.secondPage {
-// 		// nothing
-// 	} else {
-// 		// always add on the right
-// 		p.secondPage = idx
-// 		p.fitWidthTrimLeft(pages, width)
-// 	}
-// }
-
-// func (p *pageRange) fitWidthTrimLeft(pages []Page, width int) {
-// 	width -= p.secondWidth
-// 	for i := p.secondPage - 1; i > p.firstPage; i-- {
-// 		if width+2 > pages[i].output.Width {
-// 			width -= pages[i].output.Width
-// 		} else {
-// 			pages[i].output.Width = width - 4
-// 			p.firstPage = 1
-// 			width = 0
-// 			break
-// 		}
-// 	}
-// 	if width > 0 {
-// 		if width+2 < pages[p.firstPage].output.Width {
-// 			pages[p.firstPage].output.Width = width - 2
-// 			p.firstWidth = width - 2
-// 		}
-// 	}
-// }
-
 func initialModel() model {
 	ti := textinput.New()
 	piles := make([]page.Pile, 0)
@@ -127,6 +97,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.height = msg.Height
 
 		m.piles[m.selectedPile].FrameWidth = msg.Width
+		m.piles[m.selectedPile].FrameHeight = msg.Height - 3
 
 		for i := range m.piles {
 			currentPile := &m.piles[i]

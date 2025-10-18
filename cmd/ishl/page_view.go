@@ -90,7 +90,7 @@ func (m *model) resizePage() tea.Cmd {
 			Key:  "-",
 			Desc: "decrement width",
 			Action: func() (help.KeyMap, tea.Cmd) {
-				pl.ResizePage(step)
+				pl.ResizePage(-step)
 				return nil, nil
 			},
 		},
