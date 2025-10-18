@@ -34,7 +34,7 @@ type keyMapMsg struct {
 	keyMap KeyMap
 }
 
-func MakeDyanmicKeyMap(data []DescActionPair) tea.Cmd {
+func RequestDyanmicKeyMap(data []DescActionPair) tea.Cmd {
 	keyMap := make(KeyMap, 0, len(data))
 	for i, d := range data {
 		keyMap = append(keyMap, KeyAssoc{
@@ -44,6 +44,12 @@ func MakeDyanmicKeyMap(data []DescActionPair) tea.Cmd {
 		})
 	}
 
+	return func() tea.Msg {
+		return keyMapMsg{keyMap: keyMap}
+	}
+}
+
+func RequestKeyMap(keyMap KeyMap) tea.Cmd {
 	return func() tea.Msg {
 		return keyMapMsg{keyMap: keyMap}
 	}

@@ -1,7 +1,7 @@
 package main
 
 import (
-	"slices"
+	"ishl/internal/help"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -34,11 +34,7 @@ func makePageCmd(p pageCmd) func() tea.Msg {
 
 // Page methods ///////////////////////////////////////////////////////////////
 func (m *model) addPage() tea.Cmd {
-	pile := &m.piles[m.selectedPile]
-	p := newPage(withMockData("man man"))
-	pile.Pages = append(pile.Pages, p)
-	pile.pageRange.addPage(pile, len(pile.Pages)-1, m.width)
-
+	m.CurrentPile().addPage()
 	return nil
 }
 
@@ -48,30 +44,17 @@ func (m *model) selectPage() tea.Cmd {
 }
 
 func (m *model) selectNextPage() tea.Cmd {
-	pl := &m.piles[m.selectedPile]
-	pl.selectedPage++
-	pl.pageRange.selectPage(pl)
+	m.CurrentPile().selectNextPage()
 	return nil
 }
 
 func (m *model) selectPrevPage() tea.Cmd {
-	pl := &m.piles[m.selectedPile]
-	pl.selectedPage--
-	pl.pageRange.selectPage(pl)
+	m.CurrentPile().selectPrevPage()
 	return nil
 }
 
 func (m *model) deletePage() tea.Cmd {
-	pl := &m.piles[m.selectedPile]
-	deletedWidth := pl.CurrentPage().output.Width
-	pl.Pages = slices.Delete(pl.Pages, pl.selectedPage, pl.selectedPage+1)
-	// TODO handle only single page case
-	if pl.selectedPage > 0 {
-		pl.selectedPage--
-	}
-	if len(pl.Pages) > 0 {
-		pl.pageRange.deletePage(pl, deletedWidth)
-	}
+	m.CurrentPile().deletePage()
 	return nil
 }
 
@@ -81,18 +64,33 @@ func (m *model) stashPage() tea.Cmd {
 }
 
 func (m *model) centerPage() tea.Cmd {
-	// TODO
+	m.CurrentPile().centerPage()
+
 	return nil
 }
 
 func (m *model) resizePage() tea.Cmd {
-	// TODO keymap with 1-9 steps, +, - keys
-	// with threshold in maxWidth and minWidth
-	pile := &m.piles[m.selectedPile]
-	if len(pile.Pages) > 0 {
-		pile.CurrentPage().output.Width += 8
+	pl := m.CurrentPile()
+	km := help.KeyMap{
+		help.KeyAssoc{
+			Key:  "+",
+			Desc: "increment width",
+			Action: func() (help.KeyMap, tea.Cmd) {
+				pl.resizePage(8)
+				return nil, nil
+			},
+		},
+		help.KeyAssoc{
+			Key:  "-",
+			Desc: "decrement width",
+			Action: func() (help.KeyMap, tea.Cmd) {
+				pl.resizePage(-8)
+				return nil, nil
+			},
+		},
 	}
-	return nil
+
+	return help.RequestKeyMap(km)
 }
 
 func (m *model) handlePageCmds(msg pageMsg) tea.Cmd {

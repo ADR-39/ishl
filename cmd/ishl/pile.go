@@ -3,6 +3,8 @@ package main
 import (
 	"errors"
 	"fmt"
+	"math"
+	"slices"
 
 	"github.com/charmbracelet/lipgloss"
 	random_project_generator "github.com/kevinburke/go-random-project-generator"
@@ -28,178 +30,26 @@ func getPageStyle(isSelected bool) lipgloss.Style {
 
 // Pile represents a pile of pages
 type Pile struct {
-	Pages        []Page
-	Name         string
-	Persistent   bool
-	pageRange    pageRange
+	FrameWidth int
+	Pages      []Page
+	Name       string
+	Persistent bool
+	offset     struct {
+		page  int
+		width int
+	}
 	selectedPage int
-}
-
-// pageRange represents inclusive page range
-type pageRange struct {
-	beginPage, beginWidth,
-	endPage, endWidth int
 }
 
 type WithPileOption func(*Pile)
 
-func (pr *pageRange) consumedWidth(pl *Pile) int {
-	if pr.beginPage == pr.endPage {
-		return pr.beginWidth + borderLen
-	}
-
-	width := pr.beginWidth + borderLen
-	for i := pr.beginPage + 1; i < pr.endPage; i++ {
-		width += pl.Pages[i].output.Width + borderLen
-	}
-	width += pr.endWidth + borderLen
-
-	return width
-}
-
-func (pr *pageRange) addPage(pl *Pile, idx, width int) {
-	if pr.beginWidth == 0 { // if first page
-		pr.beginWidth = pl.CurrentPage().output.Width
-		pr.endWidth = pl.CurrentPage().output.Width
-		return
-	}
-
-	if idx > pr.endPage {
-		// TODO loop until no more width
-		freeWidth := width - pr.consumedWidth(pl)
-		if freeWidth >= pl.Pages[idx].output.Width {
-			pr.endPage++
-			pr.endWidth = pl.Pages[idx].output.Width
-		} else if freeWidth > borderLen {
-			pr.endPage++
-			pr.endWidth = max(freeWidth-borderLen, 0)
-		}
-	}
-	// TODO other cases, page not added at the end.. added next?
-}
-
-func (pr *pageRange) deletePage(pl *Pile, deletedPageWidth int) {
-	// REVIEW not sure about this diff var
-	var selectedPageDiff int
-	if pr.beginPage < pl.selectedPage {
-		selectedPageDiff = pl.CurrentPage().output.Width
-	} else if pr.beginPage == pl.selectedPage {
-		selectedPageDiff = pl.CurrentPage().output.Width - pr.beginWidth
-	} else {
-		// TODO
-	}
-
-	if len(pl.Pages) <= pr.endPage {
-		pr.endPage--
-	}
-	freeWidth := deletedPageWidth - selectedPageDiff
-	for {
-		// BUG panic
-		pg := &pl.Pages[pr.endPage]
-		// take into account the pg.width, this is already (partially, at least) consumed!
-		if freeWidth <= pg.output.Width {
-			pr.endWidth = freeWidth // BUG, wrong value!
-			break
-		}
-
-		pr.endWidth = pg.output.Width
-		freeWidth -= pr.endWidth
-		pr.endPage++
-	}
-}
-
-func (pr *pageRange) selectPage(pl *Pile) {
-	// if selectedPage in range, do nothing
-	// if selectedPage is boundary, show it fully and trim from the other side as much as needed
-	// if selectedPage just near a boundary, similar to the previous one!
-	// else, do not know yet..
-	switch {
-	case pr.beginPage < pl.selectedPage && pl.selectedPage < pr.endPage:
-		// nothing
-	case pr.endPage == pl.selectedPage:
-		widthDiff := pl.Pages[pl.selectedPage].output.Width - pr.endWidth
-		pr.endWidth = pl.Pages[pl.selectedPage].output.Width
-		pr.beginWidth -= widthDiff
-	case pr.beginPage == pl.selectedPage:
-		widthDiff := pl.Pages[pl.selectedPage].output.Width - pr.beginWidth
-		pr.beginWidth = pl.Pages[pl.selectedPage].output.Width
-		pr.endWidth -= widthDiff
-	case pr.endPage+1 == pl.selectedPage:
-		pr.endPage += 1
-		pr.endWidth = pl.Pages[pl.selectedPage].output.Width
-		freeWidth := 0
-		for {
-			if pr.endWidth <= pr.beginWidth+freeWidth {
-				pr.beginWidth = (pr.beginWidth + freeWidth) - (pr.endWidth)
-				break
-			}
-
-			freeWidth += pr.beginWidth
-			pr.beginPage++
-			pr.beginWidth = pl.Pages[pr.beginPage].output.Width
-
-			if pr.beginPage == pr.endPage {
-				break
-			}
-		}
-	case pr.beginPage-1 == pl.selectedPage:
-		pr.beginPage -= 1
-		pr.beginWidth = pl.Pages[pl.selectedPage].output.Width
-		freeWidth := 0
-		for {
-			if pr.beginWidth <= pr.endWidth+freeWidth {
-				pr.endWidth = (pr.endWidth + freeWidth) - (pr.beginWidth)
-				break
-			}
-
-			freeWidth += pr.endWidth
-			pr.endPage--
-			pr.endWidth = pl.Pages[pr.endPage].output.Width
-
-			if pr.beginPage == pr.endPage {
-				break
-			}
-		}
-	}
-}
-
-func (pl Pile) View() string {
-	if len(pl.Pages) == 0 { // if empty, return empty string
-		return ""
-	}
-
-	pages := make([]string, 0, len(pl.Pages))
-
-	// begin page
-	p := pl.Pages[pl.pageRange.beginPage]
-	p.output.Width = pl.pageRange.beginWidth
-	page := p.output.View()
-	page = getPageStyle(pl.pageRange.beginPage == pl.selectedPage).Render(page)
-	pages = append(pages, page)
-
-	// inner pages
-	for i := pl.pageRange.beginPage + 1; i < pl.pageRange.endPage; i++ {
-		p := pl.Pages[i]
-		page := p.output.View()
-		page = getPageStyle(i == pl.selectedPage).Render(page)
-		pages = append(pages, page)
-	}
-
-	// end page
-	if pl.pageRange.beginPage != pl.pageRange.endPage {
-		p = pl.Pages[pl.pageRange.endPage]
-		p.output.Width = pl.pageRange.endWidth
-		page = p.output.View()
-		page = getPageStyle(pl.pageRange.endPage == pl.selectedPage).Render(page)
-		pages = append(pages, page)
-	}
-
-	return lipgloss.JoinHorizontal(lipgloss.Center, pages...)
-}
-
 // CurrentPage returns a reference to the select page in the pile
 func (pl *Pile) CurrentPage() *Page {
 	return &pl.Pages[pl.selectedPage]
+}
+
+func (m *model) CurrentPile() *Pile {
+	return &m.piles[m.selectedPile]
 }
 
 // ViewName returns the presentation string for the page name
@@ -248,4 +98,127 @@ func NewPile(opts ...WithPileOption) (*Pile, error) {
 func (pl Pile) validate() error {
 	// return ErrInvalidPileState
 	return nil
+}
+
+///////////////////////////////////////////////////////////////////////////////
+//                              Pages Management                             //
+///////////////////////////////////////////////////////////////////////////////
+
+// selectNextPage selects the page next to the selected one
+func (pl *Pile) selectNextPage() {
+	pl.selectedPage++
+	width := pl.offset.width
+
+	for _, pg := range pl.Pages[pl.offset.page+1 : pl.selectedPage+1] {
+		width += pg.output.Width
+	}
+
+	offsetWidth := width - pl.FrameWidth
+	if offsetWidth > 0 {
+		pl.scrollHorizontal(offsetWidth)
+	}
+}
+
+// selectPrevPage selects the page previous to the selected one
+func (pl *Pile) selectPrevPage() {
+	pl.selectedPage--
+	pl.offset.page = pl.selectedPage
+	pl.offset.width = pl.Pages[pl.selectedPage].output.Width
+}
+
+func (pl *Pile) View() string {
+	if len(pl.Pages) == 0 {
+		return ""
+	}
+
+	firstPg := pl.Pages[pl.offset.page]
+	firstPg.output.Width = pl.offset.width
+	width := pl.offset.width + borderLen
+
+	pagesV := make([]string, 0)
+	v := getPageStyle(pl.offset.page == pl.selectedPage).Render(firstPg.output.View())
+	pagesV = append(pagesV, v)
+
+	var diff int
+	for i, pg := range pl.Pages[pl.offset.page+1:] {
+		diff = pl.FrameWidth - (width + pg.output.Width + borderLen)
+		i += pl.offset.page + 1
+		if diff <= 0 {
+			pg.output.Width += diff
+			v = getPageStyle(i == pl.selectedPage).Render(pg.output.View())
+			pagesV = append(pagesV, v)
+			break
+		}
+
+		v = getPageStyle(i == pl.selectedPage).Render(pg.output.View())
+		pagesV = append(pagesV, v)
+		width += pg.output.Width + borderLen
+	}
+
+	// return strconv.Itoa(-diff)
+	return lipgloss.JoinHorizontal(lipgloss.Top, pagesV...)
+}
+
+func (pl *Pile) deletePage() {
+	pl.Pages = slices.Delete(pl.Pages, pl.selectedPage, pl.selectedPage+1)
+	if len(pl.Pages) == 0 {
+		return
+	}
+	if pl.selectedPage == len(pl.Pages) {
+		if pl.selectedPage == pl.offset.page {
+			pl.offset.page--
+		}
+
+		pl.selectedPage--
+	}
+	if pl.selectedPage == pl.offset.page {
+		pl.offset.width = pl.Pages[pl.selectedPage].output.Width
+	}
+}
+
+func (pl *Pile) addPage() {
+	p := newPage(withMockData("man man"))
+	if len(pl.Pages) == 0 {
+		pl.Pages = slices.Insert(pl.Pages, pl.selectedPage, p)
+		pl.offset.width = p.output.Width
+		return
+	}
+	pl.Pages = slices.Insert(pl.Pages, pl.selectedPage+1, p)
+}
+
+func (pl *Pile) scrollHorizontal(offset int) {
+	offsetAbs := int(math.Abs(float64(offset)))
+	sign := 1
+	if offset < 0 {
+		sign *= -1
+	}
+
+	for offsetAbs > 0 {
+		// BUG if 2 pages, then moved to the second, offsetWidthDiff is 0 and next page will show solely!
+		offsetWidthDiff := pl.Pages[pl.offset.page].output.Width - pl.offset.width
+		if offsetWidthDiff > 0 {
+			w := min(offsetAbs, offsetWidthDiff)
+			pl.offset.width += w
+			offsetAbs -= w
+		} else {
+			pl.offset.page += sign
+			pl.offset.width = pl.Pages[pl.offset.page].output.Width
+			offsetAbs = 0
+		}
+	}
+}
+
+func (pl *Pile) resizePage(n int) {
+	if len(pl.Pages) == 0 {
+		return
+	}
+
+	pl.CurrentPage().output.Width += n
+	if pl.selectedPage == pl.offset.page {
+		pl.offset.width += n
+	}
+}
+
+func (pl *Pile) centerPage() {
+	// TODO
 }

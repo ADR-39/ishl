@@ -126,6 +126,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width = msg.Width
 		m.height = msg.Height
 
+		m.piles[m.selectedPile].FrameWidth = msg.Width
+
 		for i := range m.piles {
 			currentPile := &m.piles[i]
 

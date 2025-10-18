@@ -66,7 +66,7 @@ func (m *model) SelectPile() tea.Cmd {
 		})
 	}
 
-	return help.MakeDyanmicKeyMap(data)
+	return help.RequestDyanmicKeyMap(data)
 }
 
 func (m *model) DeletePile() tea.Cmd {
@@ -85,7 +85,7 @@ func (m *model) DeletePile() tea.Cmd {
 		})
 	}
 
-	return help.MakeDyanmicKeyMap(data)
+	return help.RequestDyanmicKeyMap(data)
 }
 
 func (m *model) RenamePile() {
