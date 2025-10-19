@@ -32,11 +32,24 @@ func WithPageSet(cmd string, output viewport.Model) WithPageOption {
 	}
 }
 
+func WithPageAsPrototype(pg Page) WithPageOption {
+	return func(p *Page) {
+		*p = pg
+	}
+}
+
 func WithPageExec(cmd string) WithPageOption {
 	return func(p *Page) {
 		p.cmd = cmd
-		// TODO
-		// p.output = cmd + " running.."
+
+		tokens := strings.Split(cmd, " ")
+		cmd := exec.Command(tokens[0], tokens[1:]...)
+		o, err := cmd.Output()
+		if err != nil {
+			p.Output.SetContent(err.Error())
+		} else {
+			p.Output.SetContent(string(o))
+		}
 	}
 }
 

@@ -26,9 +26,21 @@ func New() Model {
 	return Model{Model: textinput.New()}
 }
 
+type CommandMsg struct {
+	Cmd string
+}
+
+func requestCommand(cmd string) func() tea.Msg {
+	return func() tea.Msg {
+		return CommandMsg{cmd}
+	}
+}
+
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	var cmd tea.Cmd
-	m.Model, cmd = m.Model.Update(msg)
+	if m.visible {
+		m.Model, cmd = m.Model.Update(msg)
+	}
 
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
@@ -41,6 +53,13 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 			m.Model.Blur()
 		}
 		return m, cmd
+	case tea.KeyMsg:
+		if msg.String() == "enter" {
+			m.visible = false
+			cmd := m.Model.Value()
+			m.Model.SetValue("")
+			return m, requestCommand(cmd)
+		}
 	}
 
 	return m, cmd
