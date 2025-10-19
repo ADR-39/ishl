@@ -68,7 +68,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.modeline, mCmd = m.modeline.Update(msg)
 
 	pile := m.CurrentPile()
-	if len(pile.Pages) > 0 {
+	if len(pile.Pages) > 0 && !m.textinput.Visible {
 		currentPage := pile.CurrentPage()
 		currentPage.Output, oCmd = pile.CurrentPage().Output.Update(msg)
 	}

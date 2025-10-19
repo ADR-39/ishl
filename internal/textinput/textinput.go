@@ -13,7 +13,7 @@ const (
 type Model struct {
 	textinput.Model
 	width   int
-	visible bool
+	Visible bool
 }
 
 type toggleTextinputMsg struct{}
@@ -38,7 +38,7 @@ func requestCommand(cmd string) func() tea.Msg {
 
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	var cmd tea.Cmd
-	if m.visible {
+	if m.Visible {
 		m.Model, cmd = m.Model.Update(msg)
 	}
 
@@ -46,8 +46,8 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 	case toggleTextinputMsg:
-		m.visible = !m.visible
-		if m.visible {
+		m.Visible = !m.Visible
+		if m.Visible {
 			m.Model.Focus()
 		} else {
 			m.Model.Blur()
@@ -55,7 +55,7 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 		return m, cmd
 	case tea.KeyMsg:
 		if msg.String() == "enter" {
-			m.visible = false
+			m.Visible = false
 			cmd := m.Model.Value()
 			m.Model.SetValue("")
 			return m, requestCommand(cmd)
@@ -66,7 +66,7 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 }
 
 func (m Model) View() string {
-	if !m.visible {
+	if !m.Visible {
 		return ""
 	}
 
