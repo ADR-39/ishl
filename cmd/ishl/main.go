@@ -126,7 +126,7 @@ func (m model) View() string {
 		canvas := lipgloss.NewCanvas(
 			lipgloss.NewLayer(viewportContent).X(0).Y(0),
 			lipgloss.NewLayer(textinputView).X(0).Y(0),
-			lipgloss.NewLayer(modelineView).X(0).Y(m.height),
+			lipgloss.NewLayer(modelineView).X(0).Y(m.height-1),
 			lipgloss.NewLayer(helpView).X(x).Y(y),
 		)
 		finalContent = lipgloss.NewStyle().Width(m.width).Height(m.height).Render(canvas.Render())
