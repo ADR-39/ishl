@@ -217,12 +217,22 @@ func newPageKeyMap() (help.KeyMap, tea.Cmd) {
 			Action: cmdKeyMap(makePageCmd(addPage)),
 		},
 		help.KeyAssoc{
-			Key:    "]",
+			Key:    "0",
+			Desc:   "first page",
+			Action: nilKeyMap,
+		},
+		help.KeyAssoc{
+			Key:    "$",
+			Desc:   "last page",
+			Action: nilKeyMap,
+		},
+		help.KeyAssoc{
+			Key:    "l",
 			Desc:   "next page",
 			Action: cmdKeyMap(makePageCmd(selectNextPage)),
 		},
 		help.KeyAssoc{
-			Key:    "[",
+			Key:    "h",
 			Desc:   "previous page",
 			Action: cmdKeyMap(makePageCmd(selectPrevPage)),
 		},
