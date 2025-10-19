@@ -85,21 +85,13 @@ func (m *model) selectPile() tea.Cmd {
 }
 
 func (m *model) deletePile() tea.Cmd {
-	data := make([]help.DescActionPair, 0, len(m.piles.piles))
-	for i, p := range m.piles.piles {
-		if i == m.piles.selectedPile {
-			continue
-		}
-		data = append(data, help.DescActionPair{
-			Desc: p.ViewName(),
-			Action: func() (help.KeyMap, tea.Cmd) {
-				m.piles.piles = slices.Delete(m.piles.piles, i, i+1)
-				return nil, nil
-			},
-		})
-	}
+	m.piles.piles = slices.Delete(m.piles.piles,
+		m.piles.selectedPile, m.piles.selectedPile+1)
 
-	return help.RequestDyanmicKeyMap(data)
+	if m.piles.selectedPile > 0 {
+		m.piles.selectedPile--
+	}
+	return nil
 }
 
 func (m *model) renamePile() {
