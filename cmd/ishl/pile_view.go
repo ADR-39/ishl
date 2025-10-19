@@ -42,6 +42,7 @@ func (m *model) addPile() tea.Cmd {
 
 	// TODO: pile must be unique
 	m.piles.piles = append(m.piles.piles, *pile)
+	m.piles.selectedPile = len(m.piles.piles) - 1
 
 	return nil
 }
