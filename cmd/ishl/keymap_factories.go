@@ -20,7 +20,7 @@ var (
 func newHelpKeyMap() (help.KeyMap, tea.Cmd) {
 	km := help.KeyMap{
 		help.KeyAssoc{
-			Key:    "p",
+			Key:    "g",
 			Desc:   "page",
 			Action: newPageKeyMap,
 		},
@@ -30,7 +30,7 @@ func newHelpKeyMap() (help.KeyMap, tea.Cmd) {
 			Action: newPipeKeyMap,
 		},
 		help.KeyAssoc{
-			Key:    "i",
+			Key:    "l",
 			Desc:   "pile",
 			Action: newPileKeyMap,
 		},
