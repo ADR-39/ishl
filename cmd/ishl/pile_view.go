@@ -36,6 +36,8 @@ func (m *model) addPile() tea.Cmd {
 	pile := page.NewPile(
 		page.WithPileRandomName(),
 	)
+	pile.FrameHeight = m.height - 3
+	pile.FrameWidth = m.width
 
 	// TODO: pile must be unique
 	m.piles = append(m.piles, *pile)
@@ -61,14 +63,23 @@ func (m *model) handlePileCmds(msg pileMsg) tea.Cmd {
 	return tCmd
 }
 
+type selectPileMsg struct {
+	selectedPile int
+}
+
+func requestSelectPile(p int) func() tea.Msg {
+	return func() tea.Msg {
+		return selectPileMsg{p}
+	}
+}
+
 func (m *model) selectPile() tea.Cmd {
 	data := make([]help.DescActionPair, 0, len(m.piles))
 	for i, p := range m.piles {
 		data = append(data, help.DescActionPair{
 			Desc: p.ViewName(),
 			Action: func() (help.KeyMap, tea.Cmd) {
-				m.selectedPile = i
-				return nil, nil
+				return nil, requestSelectPile(i)
 			},
 		})
 	}

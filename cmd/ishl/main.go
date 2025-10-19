@@ -63,34 +63,42 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		currentPage.Output, oCmd = pile.CurrentPage().Output.Update(msg)
 	}
 
-	switch msg := msg.(type) {
+	switch msg_ := msg.(type) {
 	case tea.KeyMsg:
-		switch msg.String() {
+		switch msg_.String() {
 		case "q", "ctrl+c", "esc":
 			return m, tea.Quit
 		}
 
 	case pileMsg:
-		tCmd := m.handlePileCmds(msg)
+		tCmd := m.handlePileCmds(msg_)
 		return m, tCmd
 
+	case selectPileMsg:
+		m.selectedPile = msg_.selectedPile
+		winMsg, ok := msg.(tea.WindowSizeMsg)
+		if ok {
+			m.piles[m.selectedPile].FrameWidth = winMsg.Width
+			m.piles[m.selectedPile].FrameHeight = winMsg.Height - 3
+		}
+
 	case pageMsg:
-		tCmd := m.handlePageCmds(msg)
+		tCmd := m.handlePageCmds(msg_)
 		return m, tCmd
 
 	case tea.WindowSizeMsg:
-		m.width = msg.Width
-		m.height = msg.Height
+		m.width = msg_.Width
+		m.height = msg_.Height
 
-		m.piles[m.selectedPile].FrameWidth = msg.Width
-		m.piles[m.selectedPile].FrameHeight = msg.Height - 3
+		m.piles[m.selectedPile].FrameWidth = msg_.Width
+		m.piles[m.selectedPile].FrameHeight = msg_.Height - 3
 
 		for i := range m.piles {
 			currentPile := &m.piles[i]
 
 			for j := range currentPile.Pages {
 				currentPage := &currentPile.Pages[j]
-				currentPage.Output.Height = msg.Height - 3
+				currentPage.Output.Height = msg_.Height - 3
 			}
 		}
 	}
