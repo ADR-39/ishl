@@ -14,8 +14,18 @@ var (
 			return nil, tea.Batch(cmds...)
 		}
 	}
-	rootKeyMapFactory = newHelpKeyMap
+	rootKeyMapFactory = leaderKeyMap
 )
+
+func leaderKeyMap() (help.KeyMap, tea.Cmd) {
+	return help.KeyMap{
+		help.KeyAssoc{
+			Key:    "alt+ ",
+			Desc:   "leader",
+			Action: newHelpKeyMap,
+		},
+	}, nil
+}
 
 func newHelpKeyMap() (help.KeyMap, tea.Cmd) {
 	km := help.KeyMap{
@@ -43,11 +53,6 @@ func newHelpKeyMap() (help.KeyMap, tea.Cmd) {
 			Key:    "q",
 			Desc:   "quit",
 			Action: newQuitKeyMap,
-		},
-		help.KeyAssoc{
-			Key:    "?",
-			Desc:   "help",
-			Action: newHelpKeyMap,
 		},
 	}
 	return km, nil
@@ -200,6 +205,11 @@ func newPageKeyMap() (help.KeyMap, tea.Cmd) {
 			Key:    "s",
 			Desc:   "select page",
 			Action: cmdKeyMap(makePageCmd(selectPage)),
+		},
+		help.KeyAssoc{
+			Key:    "e",
+			Desc:   "edit",
+			Action: cmdKeyMap(textinput.ToggleTextinput),
 		},
 		help.KeyAssoc{
 			Key:    "n",
