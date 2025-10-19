@@ -157,7 +157,7 @@ func newQuitKeyMap() (help.KeyMap, tea.Cmd) {
 		help.KeyAssoc{
 			Key:    "q",
 			Desc:   "quit",
-			Action: nilKeyMap,
+			Action: cmdKeyMap(tea.Quit),
 		},
 		help.KeyAssoc{
 			Key:    "w",

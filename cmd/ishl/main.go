@@ -74,12 +74,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	switch msg_ := msg.(type) {
-	case tea.KeyMsg:
-		switch msg_.String() {
-		case "q", "ctrl+c", "esc":
-			return m, tea.Quit
-		}
-
 	case pileMsg:
 		tCmd := m.handlePileCmds(msg_)
 		return m, tCmd
