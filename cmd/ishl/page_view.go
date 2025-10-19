@@ -35,7 +35,7 @@ func makePageCmd(p pageCmd) func() tea.Msg {
 
 // Page methods ///////////////////////////////////////////////////////////////
 func (m *model) CurrentPile() *page.Pile {
-	return &m.piles[m.selectedPile]
+	return &m.piles.piles[m.piles.selectedPile]
 }
 
 func (m *model) addPage() tea.Cmd {

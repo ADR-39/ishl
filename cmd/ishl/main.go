@@ -15,9 +15,13 @@ import (
 type model struct {
 	width, height int
 	// viewport      viewport.Model
-	help         help.HelpModel
-	textinput    textinput.Model
-	modeline     modeline.Model
+	help      help.HelpModel
+	textinput textinput.Model
+	modeline  modeline.Model
+	piles     *pilesData
+}
+
+type pilesData struct {
 	piles        []page.Pile
 	selectedPile int
 }
@@ -31,12 +35,18 @@ func initialModel() model {
 	)
 	piles = append(piles, *p)
 
-	return model{
+	m := model{
 		help:      help.NewHelpModel(rootKeyMapFactory),
 		textinput: ti,
 		modeline:  modeline.New(),
-		piles:     piles,
+		piles: &pilesData{
+			piles: piles,
+		},
 	}
+
+	m.piles.piles = piles
+
+	return m
 }
 
 // Init initializes the application and determines the dark mode setting.
@@ -57,7 +67,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.textinput, pCmd = m.textinput.Update(msg)
 	m.modeline, mCmd = m.modeline.Update(msg)
 
-	pile := m.piles[m.selectedPile]
+	pile := m.CurrentPile()
 	if len(pile.Pages) > 0 {
 		currentPage := pile.CurrentPage()
 		currentPage.Output, oCmd = pile.CurrentPage().Output.Update(msg)
@@ -74,14 +84,6 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		tCmd := m.handlePileCmds(msg_)
 		return m, tCmd
 
-	case selectPileMsg:
-		m.selectedPile = msg_.selectedPile
-		winMsg, ok := msg.(tea.WindowSizeMsg)
-		if ok {
-			m.piles[m.selectedPile].FrameWidth = winMsg.Width
-			m.piles[m.selectedPile].FrameHeight = winMsg.Height - 3
-		}
-
 	case pageMsg:
 		tCmd := m.handlePageCmds(msg_)
 		return m, tCmd
@@ -90,11 +92,11 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width = msg_.Width
 		m.height = msg_.Height
 
-		m.piles[m.selectedPile].FrameWidth = msg_.Width
-		m.piles[m.selectedPile].FrameHeight = msg_.Height - 3
+		m.CurrentPile().FrameWidth = msg_.Width
+		m.CurrentPile().FrameHeight = msg_.Height - 3
 
-		for i := range m.piles {
-			currentPile := &m.piles[i]
+		for i := range m.piles.piles {
+			currentPile := &m.piles.piles[i]
 
 			for j := range currentPile.Pages {
 				currentPage := &currentPile.Pages[j]
@@ -115,7 +117,7 @@ func (m model) View() string {
 	// construct the tiling pages layout
 	viewportContent := lipgloss.NewStyle().Italic(true).Render("< BLANK >")
 	viewportContent = lipgloss.Place(m.width, m.height-2, lipgloss.Center, lipgloss.Center, viewportContent)
-	if v := m.piles[m.selectedPile].View(); v != "" {
+	if v := m.CurrentPile().View(); v != "" {
 		viewportContent = v
 	}
 
