@@ -1,7 +1,7 @@
 package modeline
 
 import (
-	"strconv"
+	"ishl/internal/page"
 
 	"github.com/charmbracelet/bubbles/paginator"
 	tea "github.com/charmbracelet/bubbletea"
@@ -17,13 +17,7 @@ type Model struct {
 }
 
 func New() Model {
-	p := paginator.New(paginator.WithTotalPages(3))
-	p.Type = paginator.Dots
-	// p.ActiveDot = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "235", Dark: "252"}).Render("•")
-	// p.InactiveDot = lipgloss.NewStyle().Foreground(lipgloss.AdaptiveColor{Light: "250", Dark: "238"}).Render("•")
-	p.ActiveDot = lipgloss.NewStyle().PaddingRight(1).Render("▴")
-	p.InactiveDot = lipgloss.NewStyle().Render("•")
-	p.Page = 1
+	p := paginator.New()
 	return Model{
 		status:    "Running",
 		paginator: p,
@@ -44,7 +38,7 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m Model) View() string {
+func (m Model) View(pl *page.Pile) string {
 	status := lipgloss.NewStyle().
 		// Foreground(lipgloss.Color("#3e7e5f")).
 		// Foreground(lipgloss.Color("#111")).
@@ -52,13 +46,16 @@ func (m Model) View() string {
 		Bold(true).
 		Padding(0, 1).
 		Render(m.status)
-	pid := lipgloss.NewStyle().
+	pile := lipgloss.NewStyle().
 		// Foreground(lipgloss.Color("#98be65")).
 		// Foreground(lipgloss.Color("#111")).
 		Background(lipgloss.Color("#666")).
 		Padding(0, 1).
-		Render(strconv.Itoa(m.pid))
-	leftWidth := m.width - (lipgloss.Width(status) + lipgloss.Width(pid))
+		Render(pl.ViewName())
+	leftWidth := m.width - (lipgloss.Width(status) + lipgloss.Width(pile))
+
+	m.paginator.TotalPages = len(pl.Pages)
+	m.paginator.Page = pl.SelectedPage()
 	paginator := lipgloss.PlaceHorizontal(leftWidth, lipgloss.Center, m.paginator.View())
 	paginator = lipgloss.NewStyle().
 		// Foreground(lipgloss.Color("#98be65")).
@@ -66,5 +63,5 @@ func (m Model) View() string {
 		Background(lipgloss.Color("#666")).
 		Render(paginator)
 
-	return lipgloss.JoinHorizontal(lipgloss.Center, status, paginator, pid)
+	return lipgloss.JoinHorizontal(lipgloss.Center, status, paginator, pile)
 }

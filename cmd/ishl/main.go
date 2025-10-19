@@ -106,7 +106,7 @@ func (m model) View() string {
 	// viewportContent := m.viewport.View()
 	textinputView := m.textinput.View()
 	helpView := m.help.View()
-	modelineView := m.modeline.View()
+	modelineView := m.modeline.View(m.CurrentPile())
 
 	// construct the tiling pages layout
 	viewportContent := lipgloss.NewStyle().Italic(true).Render("< BLANK >")

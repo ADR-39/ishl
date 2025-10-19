@@ -42,6 +42,8 @@ type Pile struct {
 	selectedPage int
 }
 
+func (pl *Pile) SelectedPage() int { return pl.selectedPage }
+
 type WithPileOption func(*Pile)
 
 // CurrentPage returns a reference to the select page in the pile
