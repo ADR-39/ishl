@@ -23,28 +23,16 @@ type pileMsg struct {
 }
 
 // Cmd ////////////////////////////////////////////////////////////////////////
-func requestSelectPileCmd() tea.Msg {
-	return pileMsg{cmd: selectPile}
-}
 
-func requestAddPileCmd() tea.Msg {
-	return pileMsg{cmd: addPile}
-}
-
-func requestDeletePileMsg() tea.Msg {
-	return pileMsg{cmd: deletePile}
-}
-
-func requestRenamePileMsg() tea.Msg {
-	return pileMsg{cmd: renamePile}
-}
-
-func requestMarkPersistentPileMsg() tea.Msg {
-	return pileMsg{cmd: markPilePersistent}
+func makePileCmd(p pileCmd) func() tea.Msg {
+	return func() tea.Msg {
+		return pileMsg{p}
+	}
 }
 
 // Pile methods ////////////////////////////////////////////////////////////////////
-func (m *model) AddPile() tea.Cmd {
+
+func (m *model) addPile() tea.Cmd {
 	pile := page.NewPile(
 		page.WithPileRandomName(),
 	)
@@ -55,7 +43,25 @@ func (m *model) AddPile() tea.Cmd {
 	return nil
 }
 
-func (m *model) SelectPile() tea.Cmd {
+func (m *model) handlePileCmds(msg pileMsg) tea.Cmd {
+	var tCmd tea.Cmd
+	switch msg.cmd {
+	case addPile:
+		tCmd = m.addPile()
+	case selectPile:
+		tCmd = m.selectPile()
+	case deletePile:
+		tCmd = m.deletePile()
+	case markPilePersistent:
+		tCmd = m.markPilePersistent()
+		// case renamePile:
+		// 	tCmd = m.RenamePile()
+	}
+
+	return tCmd
+}
+
+func (m *model) selectPile() tea.Cmd {
 	data := make([]help.DescActionPair, 0, len(m.piles))
 	for i, p := range m.piles {
 		data = append(data, help.DescActionPair{
@@ -70,7 +76,7 @@ func (m *model) SelectPile() tea.Cmd {
 	return help.RequestDyanmicKeyMap(data)
 }
 
-func (m *model) DeletePile() tea.Cmd {
+func (m *model) deletePile() tea.Cmd {
 	data := make([]help.DescActionPair, 0, len(m.piles))
 	for i, p := range m.piles {
 		if i == m.selectedPile {
@@ -89,11 +95,11 @@ func (m *model) DeletePile() tea.Cmd {
 	return help.RequestDyanmicKeyMap(data)
 }
 
-func (m *model) RenamePile() {
+func (m *model) renamePile() {
 	// TODO need another modal model for this.. delay for later
 }
 
-func (m *model) MarkPilePersistent() tea.Cmd {
+func (m *model) markPilePersistent() tea.Cmd {
 	m.piles[m.selectedPile].Persistent = true
 
 	return nil

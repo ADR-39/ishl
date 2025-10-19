@@ -71,22 +71,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 
 	case pileMsg:
-		if msg.cmd == addPile {
-			tCmd := m.AddPile()
-			return m, tCmd
-		}
-		if msg.cmd == selectPile {
-			tCmd := m.SelectPile()
-			return m, tCmd
-		}
-		if msg.cmd == deletePile {
-			tCmd := m.DeletePile()
-			return m, tCmd
-		}
-		if msg.cmd == markPilePersistent {
-			tCmd := m.MarkPilePersistent()
-			return m, tCmd
-		}
+		tCmd := m.handlePileCmds(msg)
+		return m, tCmd
 
 	case pageMsg:
 		tCmd := m.handlePageCmds(msg)

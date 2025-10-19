@@ -168,27 +168,27 @@ func newPileKeyMap() (help.KeyMap, tea.Cmd) {
 		help.KeyAssoc{
 			Key:    "s",
 			Desc:   "select pile",
-			Action: cmdKeyMap(requestSelectPileCmd),
+			Action: cmdKeyMap(makePileCmd(selectPile)),
 		},
 		help.KeyAssoc{
 			Key:    "n",
 			Desc:   "new pile",
-			Action: cmdKeyMap(requestAddPileCmd),
+			Action: cmdKeyMap(makePileCmd(addPile)),
 		},
 		help.KeyAssoc{
 			Key:    "r",
 			Desc:   "rename pile",
-			Action: cmdKeyMap(requestRenamePileMsg),
+			Action: cmdKeyMap(makePileCmd(renamePile)),
 		},
 		help.KeyAssoc{
 			Key:    "d",
 			Desc:   "delete pile",
-			Action: cmdKeyMap(requestDeletePileMsg),
+			Action: cmdKeyMap(makePileCmd(deletePile)),
 		},
 		help.KeyAssoc{
 			Key:    "m",
 			Desc:   "mark pile persistent",
-			Action: cmdKeyMap(requestMarkPersistentPileMsg),
+			Action: cmdKeyMap(makePileCmd(markPilePersistent)),
 		},
 	}
 	return km, nil
