@@ -97,6 +97,10 @@ func (pl Pile) validate() error {
 
 // SelectNextPage selects the page next to the selected one
 func (pl *Pile) SelectNextPage() {
+	if pl.selectedPage == len(pl.Pages)-1 {
+		return
+	}
+
 	pl.selectedPage++
 	width := pl.offset.width
 
@@ -112,6 +116,10 @@ func (pl *Pile) SelectNextPage() {
 
 // SelectPrevPage selects the page previous to the selected one
 func (pl *Pile) SelectPrevPage() {
+	if pl.selectedPage == 0 {
+		return
+	}
+
 	pl.selectedPage--
 	pl.offset.page = pl.selectedPage
 	pl.offset.width = pl.Pages[pl.selectedPage].Output.Width
