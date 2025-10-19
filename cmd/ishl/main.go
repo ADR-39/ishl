@@ -82,6 +82,12 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		tCmd := m.handlePageCmds(msg_)
 		return m, tCmd
 
+	case textinput.CommandMsg:
+		*m.CurrentPile().CurrentPage() = page.NewPage(
+			page.WithPageAsPrototype(*m.CurrentPile().CurrentPage()),
+			page.WithPageExec(msg_.Cmd),
+		)
+
 	case tea.WindowSizeMsg:
 		m.width = msg_.Width
 		m.height = msg_.Height
